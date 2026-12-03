@@ -1,219 +1,134 @@
 import { useEffect, useState } from 'react';
-import { Sparkles, ArrowRight, Code2, LogOut, Eye, EyeOff } from 'lucide-react';
-import {
-  generatePreview,
-  getAuthToken,
-  getGitHubOAuthUrl,
-  getMe,
-  loginUser,
-  logoutUser,
-  registerUser,
-  setAuthToken
-} from './services/api.js';
+import Navbar from './components/Navbar.jsx';
+import { EmptyState, ErrorBoundary } from './components/Feedback.jsx';
+import { ProtectedRoute } from './context/AuthContext.jsx';
+import LandingPage from './pages/LandingPage.jsx';
+import PreviewPage from './pages/PreviewPage.jsx';
+import { LoginPage, OAuthCallbackPage, SignupPage } from './pages/AuthPages.jsx';
+import DashboardPage from './pages/DashboardPage.jsx';
+import GeneratePage from './pages/GeneratePage.jsx';
+import TemplatesPage from './pages/TemplatesPage.jsx';
+import AnalyticsPage from './pages/AnalyticsPage.jsx';
+import PublicPortfolioPage from './pages/PublicPortfolioPage.jsx';
+import AdminPage from './pages/AdminPage.jsx';
 import Editor from './features/editor/Editor.jsx';
+import { getResumePdfUrl } from './services/api.js';
+import { matchRoute, NAV_EVENT, navigateTo } from './utils/router.js';
+
+function PublicResumeRedirect({ slug }) {
+  useEffect(() => {
+    window.location.replace(getResumePdfUrl(slug));
+  }, [slug]);
+  return (
+    <EmptyState
+      title="Downloading Resume PDF…"
+      description={`Fetching /u/${slug}/resume.pdf from the server.`}
+      action={
+        <a href={getResumePdfUrl(slug)} className="btn-primary">
+          Download PDF
+        </a>
+      }
+    />
+  );
+}
 
 export default function App() {
-  const [view, setView] = useState('landing');
-  const [authMode, setAuthMode] = useState('login');
-  const [authForm, setAuthForm] = useState({ name: '', email: '', password: '' });
-  const [showPassword, setShowPassword] = useState(false);
-  const [authError, setAuthError] = useState('');
-  const [user, setUser] = useState(null);
-
-  const [username, setUsername] = useState('');
-  const [profile, setProfile] = useState(null);
-  const [error, setError] = useState('');
-  const [loading, setLoading] = useState(false);
+  const [pathname, setPathname] = useState(() =>
+    typeof window !== 'undefined' ? window.location.pathname : '/'
+  );
 
   useEffect(() => {
-    const hash = window.location.hash || '';
-    if (hash.startsWith('#token=')) {
-      const token = decodeURIComponent(hash.slice('#token='.length));
-      if (token) {
-        setAuthToken(token);
-        window.history.replaceState(null, '', '/');
-      }
-    }
-
-    if (!getAuthToken()) return;
-    getMe()
-      .then((me) => {
-        setUser(me);
-        if (hash.startsWith('#token=')) setView('editor');
-      })
-      .catch(() => setUser(null));
+    const syncPath = () => setPathname(window.location.pathname);
+    window.addEventListener('popstate', syncPath);
+    window.addEventListener(NAV_EVENT, syncPath);
+    return () => {
+      window.removeEventListener('popstate', syncPath);
+      window.removeEventListener(NAV_EVENT, syncPath);
+    };
   }, []);
 
-  async function handleGenerate(e) {
-    e.preventDefault();
-    setError('');
-    setProfile(null);
-    if (!username.trim()) return setError('Please enter a GitHub username.');
-    setLoading(true);
-    try {
-      const data = await generatePreview(username.trim());
-      setProfile(data);
-    } catch (err) {
-      setError(err.message || 'Could not generate preview. Check that the backend is running.');
-    } finally {
-      setLoading(false);
-    }
-  }
+  const route = matchRoute(pathname);
 
-  async function handleAuthSubmit(e) {
-    e.preventDefault();
-    setAuthError('');
-    try {
-      const data =
-        authMode === 'login'
-          ? await loginUser({ email: authForm.email, password: authForm.password })
-          : await registerUser(authForm);
-      setUser(data.user);
-      setView('editor');
-    } catch (err) {
-      setAuthError(err.message || 'Authentication failed.');
+  function renderPage() {
+    switch (route.name) {
+      case 'landing':
+        return <LandingPage />;
+      case 'preview':
+        return <PreviewPage username={route.params.username} />;
+      case 'login':
+        return <LoginPage />;
+      case 'signup':
+        return <SignupPage />;
+      case 'oauth-callback':
+        return <OAuthCallbackPage />;
+      case 'dashboard':
+        return (
+          <ProtectedRoute>
+            <DashboardPage />
+          </ProtectedRoute>
+        );
+      case 'generate':
+        return (
+          <ProtectedRoute requiredRole="CREATOR">
+            <GeneratePage />
+          </ProtectedRoute>
+        );
+      case 'editor':
+        return (
+          <ProtectedRoute requiredRole="CREATOR">
+            <Editor />
+          </ProtectedRoute>
+        );
+      case 'templates':
+        return (
+          <ProtectedRoute requiredRole="CREATOR">
+            <TemplatesPage />
+          </ProtectedRoute>
+        );
+      case 'analytics':
+        return (
+          <ProtectedRoute requiredRole="CREATOR">
+            <AnalyticsPage />
+          </ProtectedRoute>
+        );
+      case 'public':
+        return <PublicPortfolioPage slug={route.params.slug} />;
+      case 'public-resume':
+        return <PublicResumeRedirect slug={route.params.slug} />;
+      case 'admin':
+        return (
+          <ProtectedRoute requiredRole="ADMIN">
+            <AdminPage />
+          </ProtectedRoute>
+        );
+      default:
+        return (
+          <EmptyState
+            title="404 — Page not found"
+            description={`No screen matches "${route.path}".`}
+            action={
+              <button type="button" className="btn-primary" onClick={() => navigateTo('/')}>
+                Back to Home
+              </button>
+            }
+          />
+        );
     }
-  }
-
-  async function handleLogout() {
-    await logoutUser();
-    setUser(null);
-    setView('landing');
   }
 
   return (
-    <main className="page">
-      <nav className="nav">
-        <div className="brand" onClick={() => setView('landing')} style={{ cursor: 'pointer' }}>
-          <span className="brand-icon"><Code2 size={20} /></span> DevFolio AI
-        </div>
-        <div style={{ display: 'flex', gap: 16, alignItems: 'center' }}>
-          <a href="#how" onClick={() => setView('landing')}>How it works</a>
-          {user ? (
-            <>
-              <button type="button" className="btn-secondary" onClick={() => setView('editor')}>
-                Editor
-              </button>
-              <button type="button" className="btn-secondary" onClick={handleLogout}>
-                <LogOut size={14} /> Logout
-              </button>
-            </>
-          ) : (
-            <button type="button" className="btn-primary" onClick={() => setView('auth')}>
-              Sign in
-            </button>
-          )}
-        </div>
-      </nav>
-
-      {view === 'editor' && user && <Editor />}
-
-      {view === 'auth' && (
-        <section className="hero" style={{ maxWidth: 440, padding: '60px 0' }}>
-          <h2>{authMode === 'login' ? 'Welcome back' : 'Create Creator Account'}</h2>
-          <form onSubmit={handleAuthSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 12, textAlign: 'left' }}>
-            {authMode === 'signup' && (
-              <input
-                type="text"
-                placeholder="Full name"
-                value={authForm.name}
-                onChange={(e) => setAuthForm((f) => ({ ...f, name: e.target.value }))}
-                required
-                minLength={2}
-                style={{ padding: 12, borderRadius: 8, background: '#151922', color: '#fff', border: '1px solid #303747' }}
-              />
-            )}
-            <input
-              type="email"
-              placeholder="Email"
-              value={authForm.email}
-              onChange={(e) => setAuthForm((f) => ({ ...f, email: e.target.value }))}
-              required
-              style={{ padding: 12, borderRadius: 8, background: '#151922', color: '#fff', border: '1px solid #303747' }}
-            />
-            <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
-              <input
-                type={showPassword ? 'text' : 'password'}
-                placeholder="Password (8+ chars)"
-                value={authForm.password}
-                onChange={(e) => setAuthForm((f) => ({ ...f, password: e.target.value }))}
-                required
-                minLength={8}
-                style={{ width: '100%', padding: '12px 42px 12px 12px', borderRadius: 8, background: '#151922', color: '#fff', border: '1px solid #303747' }}
-              />
-              <button
-                type="button"
-                aria-label={showPassword ? 'Hide password' : 'Show password'}
-                onClick={() => setShowPassword((s) => !s)}
-                style={{ position: 'absolute', right: 10, background: 'none', border: 0, color: '#aab1c0', cursor: 'pointer' }}
-              >
-                {showPassword ? <EyeOff size={17} /> : <Eye size={17} />}
-              </button>
-            </div>
-            {authError && <p className="error">{authError}</p>}
-            <button type="submit" className="btn-primary" style={{ justifyContent: 'center', padding: 12 }}>
-              {authMode === 'login' ? 'Login' : 'Create Account'}
-            </button>
-          </form>
-
-          <a
-            href={getGitHubOAuthUrl()}
-            className="btn-secondary"
-            style={{ width: '100%', justifyContent: 'center', marginTop: 12, padding: 12, textDecoration: 'none' }}
-          >
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4" /><path d="M9 18c-4.51 2-5-2-7-2" /></svg>
-            Continue with GitHub
-          </a>
-
-          <p className="hint">
-            {authMode === 'login' ? 'No account yet? ' : 'Already have an account? '}
-            <button
-              type="button"
-              onClick={() => setAuthMode(authMode === 'login' ? 'signup' : 'login')}
-              style={{ background: 'none', border: 0, color: '#a3e635', cursor: 'pointer' }}
-            >
-              {authMode === 'login' ? 'Sign up' : 'Login'}
-            </button>
-          </p>
-        </section>
-      )}
-
-      {view === 'landing' && (
-        <>
-          <section className="hero">
-            <div className="eyebrow"><Sparkles size={15} /> YOUR GITHUB, REIMAGINED</div>
-            <h1>Turn your GitHub into a <span>career-ready portfolio.</span></h1>
-            <p className="subtitle">Enter your GitHub username. Get your developer profile and best projects in one place.</p>
-            <form className="search" onSubmit={handleGenerate}>
-              <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4" /><path d="M9 18c-4.51 2-5-2-7-2" /></svg>
-              <input value={username} onChange={(e) => setUsername(e.target.value)} placeholder="Enter GitHub username" aria-label="GitHub username" />
-              <button disabled={loading}>{loading ? 'Generating…' : 'Generate'} <ArrowRight size={17} /></button>
-            </form>
-            {error && <p className="error">{error}</p>}
-            {profile && (
-              <section className="profile">
-                <img src={profile.avatar_url} alt="GitHub avatar" />
-                <div>
-                  <h2>{profile.name || profile.login}</h2>
-                  <p>{profile.bio || 'No bio added yet.'}</p>
-                  <a href={profile.html_url} target="_blank" rel="noreferrer">View GitHub profile</a>
-                </div>
-              </section>
-            )}
-            <div className="hint">Free preview · Public GitHub data · No setup required</div>
-          </section>
-          <section id="how" className="steps">
-            <h2>From repositories to portfolio</h2>
-            <div className="step-grid">
-              <article><b>01</b><h3>Connect GitHub</h3><p>Fetch public profile and repository data.</p></article>
-              <article><b>02</b><h3>AI improves content</h3><p>Create clear project summaries and skill tags.</p></article>
-              <article><b>03</b><h3>Publish your story</h3><p>Choose a template and share your portfolio.</p></article>
-            </div>
-          </section>
-        </>
-      )}
-
-      <footer>Built by the GitHub Portfolio Generator team</footer>
-    </main>
+    <div className="page">
+      <a className="skip-link" href="#main-content">
+        Skip to main content
+      </a>
+      <Navbar currentPath={route.path} />
+      <main id="main-content" className="page-content">
+        <ErrorBoundary resetKey={route.path}>{renderPage()}</ErrorBoundary>
+      </main>
+      <footer className="site-footer">
+        <span>DevFolio AI · GitHub → Portfolio Generator</span>
+        <span>Generated from public GitHub data.</span>
+      </footer>
+    </div>
   );
 }

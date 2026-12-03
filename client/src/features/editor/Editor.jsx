@@ -17,10 +17,13 @@ import {
 import {
   createPortfolio,
   getMyPortfolio,
+  getResumePdfUrl,
   publishPortfolio,
   unpublishPortfolio,
   updateMyPortfolio
 } from '../../services/api.js';
+import { FONT_PAIR_METADATA } from '../../utils/portfolio.js';
+import PortfolioTemplateRenderer from '../../components/templates/PortfolioTemplates.jsx';
 import './editor.css';
 
 const EMPTY_PORTFOLIO = {
@@ -113,6 +116,8 @@ function normalizePortfolioState(raw = {}) {
       type,
       items: [...(sectionMap.get(type) || [])]
     })),
+    languages: raw.languages || raw.snapshotId?.languages || {},
+    contributions: raw.contributions || raw.snapshotId?.contributions || null,
     templateId: raw.templateId || 'minimal',
     theme: {
       accent: raw.theme?.accent || '#4F46E5',
@@ -126,8 +131,8 @@ function buildPatchPayload(form) {
   return {
     slug: form.slug || undefined,
     profile: form.profile,
-    headline: { value: form.headline.value, isEdited: true },
-    bio: { value: form.bio.value, isEdited: true },
+    headline: { value: form.headline.value, isEdited: Boolean(form.headline.isEdited) },
+    bio: { value: form.bio.value, isEdited: Boolean(form.bio.isEdited) },
     projects: form.projects.map((p, idx) => ({
       ...(p._id ? { _id: p._id } : {}),
       repoId: p.repoId,
@@ -240,13 +245,16 @@ export default function Editor({ initialPortfolio = null, onSave = null }) {
     return () => clearTimeout(debounceRef.current);
   }, [form]);
 
+  function persistNow(targetForm = form) {
+    clearTimeout(debounceRef.current);
+    return persistChanges(targetForm);
+  }
+
   function applyUpdate(updater) {
     isDirtyRef.current = true;
     setSaveState('idle');
-    setForm((prev) => {
-      setHistory((h) => [...h.slice(-14), prev]);
-      return updater(prev);
-    });
+    setHistory((h) => [...h.slice(-14), form]);
+    setForm((prev) => updater(prev));
   }
 
   function handleUndo() {
@@ -340,6 +348,7 @@ export default function Editor({ initialPortfolio = null, onSave = null }) {
   }
 
   async function handlePublishToggle() {
+    clearTimeout(debounceRef.current);
     setSaveState('saving');
     setStatusMessage('');
     setSlugSuggestions([]);
@@ -413,7 +422,7 @@ export default function Editor({ initialPortfolio = null, onSave = null }) {
           <button
             type="button"
             className="btn-secondary"
-            onClick={() => persistChanges(form)}
+            onClick={() => persistNow(form)}
             disabled={saveState === 'saving'}
           >
             Save now
@@ -840,6 +849,23 @@ export default function Editor({ initialPortfolio = null, onSave = null }) {
                   </select>
                 </div>
               </div>
+
+              <label>Font Pair</label>
+              <select
+                value={form.theme.fontPair || 'sans'}
+                onChange={(e) =>
+                  applyUpdate((prev) => ({
+                    ...prev,
+                    theme: { ...prev.theme, fontPair: e.target.value }
+                  }))
+                }
+              >
+                {FONT_PAIR_METADATA.map((fp) => (
+                  <option key={fp.id} value={fp.id}>
+                    {fp.label}
+                  </option>
+                ))}
+              </select>
             </div>
           )}
         </section>
@@ -870,51 +896,12 @@ export default function Editor({ initialPortfolio = null, onSave = null }) {
           </div>
 
           <div
-            className={`preview-frame is-${device} is-${form.theme.mode} tpl-${form.templateId}`}
-            style={{ '--preview-accent': form.theme.accent }}
+            className={`preview-frame is-${device}`}
           >
-            <div className="preview-hero">
-              <h3>{form.profile.name || form.profile.githubUsername || 'Your Name'}</h3>
-              <p className="preview-headline">{form.headline.value || 'Developer Headline'}</p>
-              <p className="preview-bio">{form.bio.value || 'Your bio will appear here.'}</p>
-            </div>
-
-            {skillsSection.length > 0 && (
-              <div className="preview-skills">
-                {skillsSection.map((skill) => (
-                  <span key={skill}>{skill}</span>
-                ))}
-              </div>
-            )}
-
-            <div className="preview-projects">
-              {visibleProjects.map((proj, idx) => (
-                <div className="preview-card" key={proj._id || proj.repoId || idx}>
-                  <h4>{proj.title}</h4>
-                  <p>{proj.description.value || 'No description yet.'}</p>
-                  <div className="preview-tags">
-                    {(proj.tags || []).map((t) => (
-                      <span key={t}>{t}</span>
-                    ))}
-                  </div>
-                </div>
-              ))}
-            </div>
-
-            {nonEmptyExtraSections.map((sec) => (
-              <div className="preview-extra-section" key={sec.type}>
-                <h4>{sec.type}</h4>
-                <ul>
-                  {sec.items.map((item, idx) => (
-                    <li key={idx}>
-                      {typeof item === 'string'
-                        ? item
-                        : Object.values(item).filter(Boolean).join(' · ') || 'Untitled'}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ))}
+            <PortfolioTemplateRenderer
+              portfolio={form}
+              resumeUrl={form.status === 'PUBLISHED' && form.slug ? getResumePdfUrl(form.slug) : ''}
+            />
           </div>
         </section>
       </div>
