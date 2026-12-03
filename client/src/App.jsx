@@ -7,6 +7,7 @@ import { LoginPage, RegisterPage } from './pages/AuthPages.jsx';
 import DashboardPage from './pages/DashboardPage.jsx';
 import EditorPage from './pages/EditorPage.jsx';
 import PublicPortfolioPage from './pages/PublicPortfolioPage.jsx';
+import AdminPage from './pages/AdminPage.jsx';
 import { matchRoute, NAV_EVENT, navigateTo } from './utils/router.js';
 
 export default function App() {
@@ -48,6 +49,12 @@ export default function App() {
         );
       case 'public':
         return <PublicPortfolioPage slug={route.params.slug} />;
+      case 'admin':
+        return (
+          <ProtectedRoute requiredRole="ADMIN">
+            <AdminPage />
+          </ProtectedRoute>
+        );
       default:
         return (
           <EmptyState
