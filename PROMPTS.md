@@ -26,3 +26,10 @@ Do not paste API keys, passwords, or private information here.
 - **Prompt summary:** Add `cleanReadmeExcerpt` to strip HTML comments/tags and markdown badges/images and enforce a 6,000-character limit, create `server/prompts/describe-project.md`, and update `describeProject` to reuse backend-fetched `repo.readmeExcerpt` and repo metadata.
 - **Files/features produced:** `server/prompts/describe-project.md`, `server/src/services/ai.service.js`, `server/tests/ai.service.test.js`
 - **What was reviewed or changed manually:** Confirmed HTML/badge stripping preserves readable prose and tested prompt building with both `repo.readmeExcerpt` and explicit README input over 10,000 characters.
+
+### 3. Zod Validation, Retry & AI Fallbacks
+- **Date:** 2026-12-03
+- **Member:** Member 3 (AI / data)
+- **Prompt summary:** Add Zod schema validation (`description <= 220` chars, `tags` 1..5) to `ai.service.js`, retry once on invalid JSON or schema failure, mark missing/non-English READMEs as `lowConfidence`, synthesize useful fallback descriptions and tech tags when `AI_API_KEY` is missing or the provider fails, and test invalid JSON, missing README, and provider failure.
+- **Files/features produced:** `server/package.json`, `server/package-lock.json`, `server/src/services/ai.service.js`, `server/tests/ai.service.test.js`
+- **What was reviewed or changed manually:** Verified single-retry behavior, HTML stripping inside Zod transforms, and fallback tag inference from language/topics/keywords.
