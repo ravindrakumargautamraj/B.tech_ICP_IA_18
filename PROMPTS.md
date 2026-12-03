@@ -47,3 +47,10 @@ Do not paste API keys, passwords, or private information here.
 - **Prompt summary:** Implement `generateResumePdf` with `pdfkit` and upgrade `buildResumeHtml` in `resume.service.js` to normalize edited portfolio/snapshot data, filter out `visible: false` projects, sort by `order`, strip HTML, render a single-column ATS-friendly page with selectable text and clickable project/contact URI links, and automatically compact/budget vertical space so long portfolios remain strictly 1 page.
 - **Files/features produced:** `server/package.json`, `server/package-lock.json`, `server/src/services/resume.service.js`, `server/tests/resume.service.test.js`
 - **What was reviewed or changed manually:** Added PDF byte inspection in tests (inflating `FlateDecode` streams and reading `/URI` annotations and `/Type /Page` count) to prove 1-page output, selectable text order, clickable links, and exclusion of hidden projects.
+
+### 6. End-to-End Service Pipeline Integration
+- **Date:** 2026-12-03
+- **Member:** Member 3 (AI / data)
+- **Prompt summary:** Add an end-to-end fixture integration test chaining `pickFeaturedRepositories`, `regeneratePortfolioCopy`, `buildResumeHtml`, and `generateResumePdf`, and verify syntax and test checks across all Member 3 services while keeping live Express route checks separated until backend scaffold merges.
+- **Files/features produced:** `server/tests/integration-pipeline.test.js`
+- **What was reviewed or changed manually:** Verified full 19/19 test pass via `npm --prefix server test` and documented pending live API/route verification separately.
