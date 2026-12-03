@@ -23,6 +23,7 @@ export default function AdminPage() {
   const [portfolios, setPortfolios] = useState([]);
   const [users, setUsers] = useState([]);
   const [templates, setTemplates] = useState([]);
+  const [search, setSearch] = useState('');
   const [activeTab, setActiveTab] = useState('portfolios');
   const [takedownTarget, setTakedownTarget] = useState(null);
   const [takedownReason, setTakedownReason] = useState('');
@@ -31,16 +32,17 @@ export default function AdminPage() {
   const [notice, setNotice] = useState('');
   const [error, setError] = useState('');
 
-  const loadAll = useCallback(async () => {
+  const loadAll = useCallback(async (searchQuery = '') => {
     setLoading(true);
     setError('');
     try {
+      const searchParam = searchQuery ? `&search=${encodeURIComponent(searchQuery)}` : '';
       const [s, q, g, p, u, t] = await Promise.all([
         getAdminStats(),
         getAdminQuota(50),
-        getAdminGenerations('?limit=20&sort=-startedAt'),
-        getAdminPortfolios('?limit=50&sort=-updatedAt'),
-        getAdminUsers('?limit=50&sort=-createdAt'),
+        getAdminGenerations(`?limit=20&sort=-startedAt${searchParam}`),
+        getAdminPortfolios(`?limit=50&sort=-updatedAt${searchParam}`),
+        getAdminUsers(`?limit=50&sort=-createdAt${searchParam}`),
         getAdminTemplates()
       ]);
       setStats(s);
@@ -146,9 +148,27 @@ export default function AdminPage() {
           <h1>Admin Console</h1>
           <p className="dash-sub">Monitor GitHub API quota, generation logs, users, templates, and portfolio moderation.</p>
         </div>
-        <button type="button" className="btn-secondary btn-sm" onClick={loadAll}>
-          <RefreshCw size={14} aria-hidden="true" /> Refresh
-        </button>
+        <form
+          className="dash-search"
+          onSubmit={(e) => {
+            e.preventDefault();
+            loadAll(search.trim());
+          }}
+        >
+          <input
+            type="search"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search slug, name, or email"
+            aria-label="Search admin records"
+          />
+          <button type="submit" className="btn-secondary btn-sm">
+            Filter
+          </button>
+          <button type="button" className="btn-secondary btn-sm" onClick={() => loadAll(search.trim())}>
+            <RefreshCw size={14} aria-hidden="true" /> Refresh
+          </button>
+        </form>
       </section>
 
       {notice && (
@@ -313,6 +333,7 @@ export default function AdminPage() {
                 <th>Status</th>
                 <th>GitHub Calls</th>
                 <th>Cache Hits</th>
+                <th>AI Tokens</th>
                 <th>Started</th>
               </tr>
             </thead>
@@ -325,6 +346,7 @@ export default function AdminPage() {
                   </td>
                   <td>{gen.githubCalls ?? 0}</td>
                   <td>{gen.cacheHits ?? 0}</td>
+                  <td>{gen.aiTokens ?? 0}</td>
                   <td>{formatRelativeDate(gen.startedAt)}</td>
                 </tr>
               ))}

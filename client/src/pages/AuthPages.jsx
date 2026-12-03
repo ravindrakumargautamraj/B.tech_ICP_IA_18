@@ -25,7 +25,11 @@ function GitHubGlyph() {
   );
 }
 
-function redirectAfterAuth() {
+function redirectAfterAuth(user) {
+  if (user?.role === 'ADMIN') {
+    navigateTo('/admin', { replace: true });
+    return;
+  }
   const pending = getPendingClaimUsername();
   if (pending) {
     setPendingClaimUsername('');
@@ -36,17 +40,17 @@ function redirectAfterAuth() {
 }
 
 export function OAuthCallbackPage() {
-  const { isAuthenticated, loading } = useAuth();
+  const { isAuthenticated, user, loading } = useAuth();
 
   useEffect(() => {
     if (!loading) {
       if (isAuthenticated) {
-        redirectAfterAuth();
+        redirectAfterAuth(user);
       } else {
         navigateTo('/login', { replace: true });
       }
     }
-  }, [loading, isAuthenticated]);
+  }, [loading, isAuthenticated, user]);
 
   return <LoadingState label="Completing GitHub sign-in…" hint="Verifying your OAuth session." />;
 }
@@ -89,8 +93,8 @@ export function LoginPage() {
 
     setSubmitting(true);
     try {
-      await login({ email: email.trim().toLowerCase(), password });
-      redirectAfterAuth();
+      const data = await login({ email: email.trim().toLowerCase(), password });
+      redirectAfterAuth(data?.user);
     } catch (err) {
       setServerError(err.message || 'Invalid email or password.');
     } finally {
@@ -215,7 +219,7 @@ export function SignupPage() {
         setPendingClaimUsername('');
         navigateTo(`/app/generate?username=${encodeURIComponent(githubUsername.trim())}`, { replace: true });
       } else {
-        redirectAfterAuth();
+        redirectAfterAuth(null);
       }
     } catch (err) {
       setServerError(err.message || 'Registration failed.');
