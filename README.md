@@ -9,9 +9,9 @@
 | Prakhar Pandey | `2415001131` | `prakharppp` | Member 5 — Frontend Lead |
 
 ## Live Links
-- Frontend: `http://localhost:5173` *(replace with live Vercel/Netlify URL)*
-- Backend : `http://localhost:5000` *(replace with live Render/Railway URL)*
-- Demo video: `<Google Drive / YouTube unlisted link>`
+- Frontend: `https://b-tech-icp-ia-18.vercel.app/` 
+- Backend : `https://b-tech-icp-ia-18.onrender.com` 
+- Demo video: 
 
 ## Tech Stack
 - **Frontend:** React, Vite, Lucide React, custom CSS design system & zero-dependency SVG charts
