@@ -84,3 +84,27 @@ Do not paste API keys, passwords, or private information here.
 - **Prompt summary:** Add an end-to-end fixture integration test chaining `pickFeaturedRepositories`, `regeneratePortfolioCopy`, `buildResumeHtml`, and `generateResumePdf`, and verify syntax and test checks across all Member 3 services while keeping live Express route checks separated until backend scaffold merges.
 - **Files/features produced:** `server/tests/integration-pipeline.test.js`
 - **What was reviewed or changed manually:** Verified full 19/19 test pass via `npm --prefix server test` and documented pending live API/route verification separately.
+
+## Member 5 — Frontend Lead (`feature/member-5-frontend-complete`)
+
+### 1. Client Router, Auth Context & Landing/Visitor Preview Flow
+- **Date:** 2026-12-03
+- **Member:** Member 5 (Frontend lead)
+- **Prompt summary:** Implement the PS01 client-side router (`/` landing, `/preview/:username`, `/login`, `/signup`, `/auth/callback`, `/app`, `/app/generate`, `/app/editor`, `/app/templates`, `/app/analytics`, `/u/:slug`, `/admin`), `AuthContext` with `ProtectedRoute` role guards, Landing page with template showcase, sample portfolio links, and FAQ, and `PreviewPage` wired to `POST /api/v1/preview` with a sticky "Claim this portfolio" banner and 429/404/0-repo handling.
+- **Files/features produced:** `client/src/utils/router.js`, `client/src/utils/validation.js`, `client/src/context/AuthContext.jsx`, `client/src/pages/LandingPage.jsx`, `client/src/pages/PreviewPage.jsx`, `client/src/pages/AuthPages.jsx`, `client/src/components/Navbar.jsx`, `client/src/components/Feedback.jsx`
+- **What was reviewed or changed manually:** Verified all routes handle `popstate`, query parameters (`?username=`), and OAuth `#token=` callbacks cleanly without breaking existing `api.js` exports.
+
+### 2. Three Distinct Templates, Charts & Public SEO Portfolio View
+- **Date:** 2026-12-03
+- **Member:** Member 5 (Frontend lead)
+- **Prompt summary:** Build three visually distinct responsive templates (`MinimalTemplate`, `BentoTemplate`, `TerminalTemplate`) accepting a normalized portfolio model and theme (`accent`, `mode`, `fontPair`), zero-dependency SVG charts (`LanguageDonutChart`, `ContributionHeatmap`, `ViewsLineChart`, `QuotaUsageChart`), and `PublicPortfolioPage` (`/u/:slug`) with dynamic SEO/OG meta updates, 404 for unpublished slugs, PDF download link, click tracking, and the required `"Generated from public GitHub data."` footer disclaimer.
+- **Files/features produced:** `client/src/components/templates/PortfolioTemplates.jsx`, `client/src/components/templates/templates.css`, `client/src/components/charts/Charts.jsx`, `client/src/pages/PublicPortfolioPage.jsx`, `client/src/utils/portfolio.js`
+- **What was reviewed or changed manually:** Verified HTML stripping + URL sanitization on all GitHub/AI fields (no `dangerouslySetInnerHTML`), checked 360px mobile layout rules, and wired `Editor.jsx`'s live preview to `PortfolioTemplateRenderer` with `fontPair` support.
+
+### 3. Dashboard, SSE Generation, Template Gallery, Analytics & Admin UI
+- **Date:** 2026-12-03
+- **Member:** Member 5 (Frontend lead)
+- **Prompt summary:** Implement Creator Dashboard (`/app`) with health status, Sync GitHub (`POST /portfolios/me/sync`), Publish/Unpublish, PDF download, OG share preview, and views chart; live SSE Generation checklist (`/app/generate` via `EventSource`); Template Gallery (`/app/templates`) with preview-before-apply and mobile/desktop toggle; Creator Analytics (`/app/analytics`); Admin Console (`/admin`) with quota chart, generation logs, users, templates, and reason-required takedowns; plus frontend unit tests.
+- **Files/features produced:** `client/src/pages/DashboardPage.jsx`, `client/src/pages/GeneratePage.jsx`, `client/src/pages/TemplatesPage.jsx`, `client/src/pages/AnalyticsPage.jsx`, `client/src/pages/AdminPage.jsx`, `client/src/services/api.js`, `client/src/styles.css`, `client/tests/*.test.js`
+- **What was reviewed or changed manually:** Fixed `Editor.jsx` `isEdited` overwriting on save and React `StrictMode` nested `setHistory` undo bug while preserving Member 4's editor controls and backend files untouched.
+
