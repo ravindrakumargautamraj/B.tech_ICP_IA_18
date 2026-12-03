@@ -1,10 +1,11 @@
 ## Contributors
 
-### Ram Prakash Pandey
-- Backend API development
-- GitHub profile and repository API routes
-- User authentication API routes
-- Backend API verification
+### Ram Prakash Pandey — Member 2 (Backend, GitHub API & Caching)
+- Express backend architecture (`server/src/app.js`, `server/src/server.js`, `server/src/config/db.js`), security middleware (`helmet`, `cors`, `mongoSanitize`, rate limits), and PS01 error envelope.
+- Single-door GitHub service (`server/src/services/github.service.js`) with pagination (up to 400 repos), top-12 candidate README retrieval, conditional `If-None-Match` ETags (`304 Not Modified`), `ApiQuota` header tracking, GraphQL `contributionsCollection`, top-6 + `Other` language aggregation, and 403/404 edge-case handling.
+- MongoDB `Snapshot` TTL caching (0 GitHub calls on repeat generation within TTL) and user OAuth token decryption with `GITHUB_APP_TOKEN` fallback.
+- Asynchronous generation pipeline + SSE live progress (`POST /api/v1/generations`, `GET /api/v1/generations/:jobId/stream`) and IP-rate-limited visitor preview (`POST /api/v1/preview`, 3/hour).
+- Safe sync merge (`POST /api/v1/portfolios/me/sync`) with 10-minute cooldown (`429`), concurrent job lock (`409 SYNC_IN_PROGRESS`), `isEdited` preservation, `isMissing` tracking for deleted repos, and automated backend tests (`server/tests/member2.backend.test.js`).
 
 - ### Ravindra Kumar Gautam — Member 3
 GitHub: `ravindrakumargautamraj`

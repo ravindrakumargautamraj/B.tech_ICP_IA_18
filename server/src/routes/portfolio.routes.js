@@ -5,6 +5,7 @@ import { requireAuth, requireRole } from '../middlewares/auth.middleware.js';
 import { validateBody } from '../middlewares/validate.middleware.js';
 import { sendError } from '../utils/apiError.js';
 import { getPortfolioAnalytics } from '../services/analytics.service.js';
+import { syncMyPortfolio } from '../services/sync.service.js';
 
 const router = Router();
 router.use(requireAuth, requireRole('CREATOR'));
@@ -252,6 +253,20 @@ router.patch('/me', validateBody(updatePortfolioSchema), async (req, res, next) 
       return sendError(res, 404, 'PORTFOLIO_NOT_FOUND', 'No portfolio found for this account');
     }
     return await applyPortfolioPatch(portfolio, req.body, res);
+  } catch (err) {
+    return next(err);
+  }
+});
+
+router.post('/me/sync', async (req, res, next) => {
+  try {
+    const result = await syncMyPortfolio(req.user.id);
+    return res.json({
+      success: true,
+      data: result.portfolio,
+      meta: result.summary,
+      message: 'Portfolio synced with GitHub'
+    });
   } catch (err) {
     return next(err);
   }

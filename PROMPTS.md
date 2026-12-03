@@ -11,6 +11,36 @@ For each prompt, add:
 
 Do not paste API keys, passwords, or private information here.
 
+## Member 2 — Backend, GitHub API & Caching (`feature/backend-api`)
+
+### 1. Express Foundation, MongoDB & Initial GitHub Preview
+- **Date:** 2026-12-03
+- **Member:** Member 2 (Backend lead — Ram Prakash Pandey)
+- **Prompt summary:** Initialize the Express backend (`server/src/app.js`, `server.js`, `config/db.js`), define `User` and `Snapshot` Mongoose schemas with TTL expiry, configure `helmet`, `cors`, and rate limiting, and expose `GET /api/v1/health`, `/api/v1/auth/register|login`, and `GET /api/v1/github/preview/:username`.
+- **Files/features produced:** `server/package.json`, `server/.env.example`, `server/src/app.js`, `server/src/server.js`, `server/src/config/db.js`, `server/src/models/User.js`, `server/src/models/Snapshot.js`, `server/src/services/github.service.js`, `server/src/routes/github.routes.js`
+- **What was reviewed or changed manually:** Verified MongoDB TTL index on `Snapshot.expiresAt`, fixed ESM `dotenv/config` import ordering in `server.js`, and aligned error responses with `{ success: false, error: { code, message } }`.
+
+### 2. Single-Door GitHub Service with ETags, Quota Tracking & Top-12 READMEs
+- **Date:** 2026-12-03
+- **Member:** Member 2 (Backend lead — Ram Prakash Pandey)
+- **Prompt summary:** Upgrade `github.service.js` into a single `githubRequest` wrapper supporting `If-None-Match` ETags (`304 Not Modified` without counting against calls), `ApiQuota` persistence from `x-ratelimit-remaining`/`x-ratelimit-reset`, user OAuth token decryption with fallback to `GITHUB_APP_TOKEN`, paginated repo fetching (up to 400 repos), README retrieval only for the top 12 pre-scored candidates, top-6 + Other language aggregation, GraphQL `contributionsCollection`, and 403 stale-cache / 404 handling.
+- **Files/features produced:** `server/src/services/github.service.js`, `server/src/routes/github.routes.js`
+- **What was reviewed or changed manually:** Verified 0 GitHub calls on fresh TTL cache hits, tested 403 rate-limit reset calculation and stale fallback, and checked top-12 README cap.
+
+### 3. Generation Pipeline (SSE) & IP-Limited Visitor Preview
+- **Date:** 2026-12-03
+- **Member:** Member 2 (Backend lead — Ram Prakash Pandey)
+- **Prompt summary:** Implement `generation.service.js`, `utils/sse.js`, `generation.routes.js` (`POST /api/v1/generations` and `GET /api/v1/generations/:jobId/stream`), and `preview.routes.js` (`POST /api/v1/preview` rate-limited to 3/hour per IP) streaming live steps (`FETCH_PROFILE`, `FETCH_REPOS`, `FETCH_READMES`, `SCORE_REPOS`, `AI_DESCRIBE`, `BUILD_PORTFOLIO`) and handling 0-repo users and AI fallback cleanly.
+- **Files/features produced:** `server/src/utils/sse.js`, `server/src/services/generation.service.js`, `server/src/routes/generation.routes.js`, `server/src/routes/preview.routes.js`, `server/src/middlewares/auth.middleware.js`, `server/src/app.js`
+- **What was reviewed or changed manually:** Added event buffering on `activeJobs` so late SSE subscribers replay prior steps, enabled `?token=` fallback on SSE for browser `EventSource`, and added `ipKeyGenerator` in `generationLimiter`.
+
+### 4. Safe Sync Merge, Cooldown & Concurrency Lock
+- **Date:** 2026-12-03
+- **Member:** Member 2 (Backend lead — Ram Prakash Pandey)
+- **Prompt summary:** Implement `sync.service.js` and `POST /api/v1/portfolios/me/sync` using conditional ETag fetches, preserving `isEdited` fields and custom projects, marking deleted repos as `isMissing: true`, adding new non-top-6 repos as `visible: false`, and enforcing a 10-minute cooldown (`429 SYNC_COOLDOWN`) and per-user lock (`409 SYNC_IN_PROGRESS`).
+- **Files/features produced:** `server/src/services/sync.service.js`, `server/src/routes/portfolio.routes.js`, `server/tests/member2.backend.test.js`
+- **What was reviewed or changed manually:** Added unit and HTTP route tests covering TTL cache, ETag 304, rate limits, sync merge rules, cooldowns, and SSE streaming.
+
 ## Member 3 — AI, Scoring & Resume (`feature/ai-resume`)
 
 ### 1. Repository Scoring & Ranking
