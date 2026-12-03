@@ -40,3 +40,10 @@ Do not paste API keys, passwords, or private information here.
 - **Prompt summary:** Create `server/prompts/write-bio.md`, add Zod-validated grounded bio generation (`generateBio`/`writeBio`) with deterministic fallback from profile and project metadata, and add `regeneratePortfolioCopy` plus field-level `isEdited` checks so manual edits to `bio`, `headline`, and `project.description` are never overwritten during regeneration/sync.
 - **Files/features produced:** `server/prompts/write-bio.md`, `server/src/services/ai.service.js`, `server/tests/ai.service.test.js`
 - **What was reviewed or changed manually:** Verified that edited fields skip AI API calls completely and custom (`repoId: null`) projects remain intact during regeneration.
+
+### 5. ATS-Friendly One-Page Résumé PDF
+- **Date:** 2026-12-03
+- **Member:** Member 3 (AI / data)
+- **Prompt summary:** Implement `generateResumePdf` with `pdfkit` and upgrade `buildResumeHtml` in `resume.service.js` to normalize edited portfolio/snapshot data, filter out `visible: false` projects, sort by `order`, strip HTML, render a single-column ATS-friendly page with selectable text and clickable project/contact URI links, and automatically compact/budget vertical space so long portfolios remain strictly 1 page.
+- **Files/features produced:** `server/package.json`, `server/package-lock.json`, `server/src/services/resume.service.js`, `server/tests/resume.service.test.js`
+- **What was reviewed or changed manually:** Added PDF byte inspection in tests (inflating `FlateDecode` streams and reading `/URI` annotations and `/Type /Page` count) to prove 1-page output, selectable text order, clickable links, and exclusion of hidden projects.
