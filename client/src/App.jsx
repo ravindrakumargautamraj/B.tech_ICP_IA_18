@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import Navbar from './components/Navbar.jsx';
 import { EmptyState } from './components/Feedback.jsx';
 import LandingPage from './pages/LandingPage.jsx';
+import { LoginPage, RegisterPage } from './pages/AuthPages.jsx';
 import { matchRoute, NAV_EVENT, navigateTo } from './utils/router.js';
 
 export default function App() {
@@ -25,6 +26,10 @@ export default function App() {
     switch (route.name) {
       case 'landing':
         return <LandingPage />;
+      case 'login':
+        return <LoginPage />;
+      case 'register':
+        return <RegisterPage />;
       default:
         return (
           <EmptyState
