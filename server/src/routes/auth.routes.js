@@ -2,6 +2,7 @@ import { Router } from 'express';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import User from '../models/User.js';
+import { requireAuth } from '../middlewares/auth.middleware.js';
 const router = Router();
 
 router.post('/register', async (req, res, next) => {
@@ -24,6 +25,29 @@ router.post('/login', async (req, res, next) => {
       return res.status(401).json({ success: false, message: 'Invalid email or password' });
     const token = jwt.sign({ sub: user.id, role: user.role }, process.env.JWT_SECRET, { expiresIn: '1h' });
     res.json({ success: true, data: { token, user: { id: user.id, name: user.name, role: user.role } } });
+  } catch (err) { next(err); }
+});
+
+router.get('/me', requireAuth, async (req, res, next) => {
+  try {
+    const user = await User.findById(req.user.id).select('-passwordHash').lean();
+    if (!user || user.isActive === false) {
+      return res.status(401).json({
+        success: false,
+        error: { code: 'UNAUTHENTICATED', message: 'User account not found or inactive' }
+      });
+    }
+    res.json({
+      success: true,
+      data: {
+        id: String(user._id),
+        name: user.name,
+        email: user.email,
+        githubUsername: user.githubUsername || null,
+        role: user.role,
+        isActive: user.isActive
+      }
+    });
   } catch (err) { next(err); }
 });
 export default router;
