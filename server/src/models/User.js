@@ -1,10 +1,17 @@
 import mongoose from 'mongoose';
-const userSchema = new mongoose.Schema({
-  name: { type: String, required: true, trim: true },
-  email: { type: String, required: true, unique: true, lowercase: true },
-  passwordHash: { type: String, select: false },
-  githubUsername: { type: String, lowercase: true, sparse: true },
-  role: { type: String, enum: ['ADMIN', 'CREATOR'], default: 'CREATOR' },
-  isActive: { type: Boolean, default: true }
-}, { timestamps: true });
+
+const userSchema = new mongoose.Schema(
+  {
+    name: { type: String, required: true, trim: true },
+    email: { type: String, required: true, unique: true, lowercase: true, trim: true },
+    passwordHash: { type: String, select: false, default: null },
+    githubId: { type: String, unique: true, sparse: true },
+    githubUsername: { type: String, lowercase: true, trim: true, unique: true, sparse: true },
+    githubToken: { type: String, select: false, default: null },
+    role: { type: String, enum: ['ADMIN', 'CREATOR'], default: 'CREATOR' },
+    isActive: { type: Boolean, default: true }
+  },
+  { timestamps: true }
+);
+
 export default mongoose.model('User', userSchema);
