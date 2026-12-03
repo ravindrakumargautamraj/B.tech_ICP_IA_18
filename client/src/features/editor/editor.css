@@ -1,0 +1,145 @@
+
+.editor-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: 100%;
+  max-width: 620px;
+  margin: 30px auto;
+  padding: 30px;
+  background: #1e293b;
+  border: 1px solid #334155;
+  border-radius: 14px;
+}
+
+.editor-panel h2 {
+  font-size: 24px;
+  color: #f8fafc;
+  margin-bottom: 8px;
+}
+
+.editor-panel label {
+  display: block;
+  color: #cbd5e1;
+  font-weight: 600;
+}
+
+.editor-panel textarea {
+  width: 100%;
+  min-height: 160px;
+  padding: 14px;
+  resize: vertical;
+  background: #0f172a;
+  color: white;
+  border: 1px solid #475569;
+  border-radius: 8px;
+  font-size: 15px;
+  outline: none;
+}
+
+.editor-panel textarea:focus {
+  border-color: #6366f1;
+}
+
+.editor-panel button {
+  width: fit-content;
+  padding: 12px 24px;
+  background: #6366f1;
+  color: white;
+  border: none;
+  border-radius: 8px;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.editor-panel button:hover {
+  background: #4f46e5;
+}
+
+.editor-panel button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+
+.editor-group {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 20px 0;
+  border-bottom: 1px solid #334155;
+}
+
+.editor-group h3 {
+  color: #a5b4fc;
+  font-size: 19px;
+  margin-bottom: 5px;
+}
+
+.editor-panel input {
+  width: 100%;
+  padding: 12px;
+  background: #0f172a;
+  color: white;
+  border: 1px solid #475569;
+  border-radius: 7px;
+  font-size: 14px;
+}
+
+.editor-inline {
+  display: flex;
+  gap: 10px;
+}
+
+.editor-inline input {
+  flex: 1;
+  min-width: 0;
+}
+
+.skill-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.skill-tag {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: #3730a3;
+  padding: 7px 12px;
+  border-radius: 20px;
+  color: white;
+}
+
+.skill-tag button {
+  background: transparent;
+  padding: 0;
+  color: white;
+}
+
+.project-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px;
+  background: #0f172a;
+  border-radius: 10px;
+  margin-bottom: 12px;
+}
+
+.remove-btn {
+  background: #991b1b !important;
+}
+
+.save-btn {
+  margin-top: 20px;
+  width: 100% !important;
+  padding: 14px !important;
+}
+
+.save-message {
+  color: #86efac;
+  text-align: center;
+}
