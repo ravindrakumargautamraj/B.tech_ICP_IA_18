@@ -19,3 +19,10 @@ Do not paste API keys, passwords, or private information here.
 - **Prompt summary:** Implement `portfolio-score.service.js` using the PS01 scoring formula (stars capped at 100, recency 1.0 under 30 days decaying linearly to 0 at 2 years, README quality from length/headings/images/setup, homepage, topics), exclude forks/archived/empty repos, break ties by most recent push, support both GitHub REST and Snapshot repo fields, and add deterministic unit tests with fixed dates and fewer than 6 eligible repos.
 - **Files/features produced:** `server/src/services/portfolio-score.service.js`, `server/tests/portfolio-score.service.test.js`, `server/package.json`, `.gitignore`
 - **What was reviewed or changed manually:** Verified star saturation at 100, exact 30-to-730 day recency curve, and tie-breaking by `pushed_at`/`pushedAt` using fixed `now` timestamps.
+
+### 2. README Cleaning & Project Descriptions
+- **Date:** 2026-12-03
+- **Member:** Member 3 (AI / data)
+- **Prompt summary:** Add `cleanReadmeExcerpt` to strip HTML comments/tags and markdown badges/images and enforce a 6,000-character limit, create `server/prompts/describe-project.md`, and update `describeProject` to reuse backend-fetched `repo.readmeExcerpt` and repo metadata.
+- **Files/features produced:** `server/prompts/describe-project.md`, `server/src/services/ai.service.js`, `server/tests/ai.service.test.js`
+- **What was reviewed or changed manually:** Confirmed HTML/badge stripping preserves readable prose and tested prompt building with both `repo.readmeExcerpt` and explicit README input over 10,000 characters.
