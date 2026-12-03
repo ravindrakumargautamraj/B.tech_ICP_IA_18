@@ -52,7 +52,8 @@ const portfolioSchema = new mongoose.Schema(
       required: true,
       unique: true,
       lowercase: true,
-      trim: true
+      trim: true,
+      match: [/^[a-z0-9-]{3,30}$/, 'Slug must be 3-30 lowercase letters, numbers, or hyphens']
     },
     status: {
       type: String,
@@ -60,6 +61,8 @@ const portfolioSchema = new mongoose.Schema(
       default: 'DRAFT',
       index: true
     },
+    takedownReason: { type: String, default: '' },
+    takenDownAt: { type: Date, default: null },
     profile: {
       name: { type: String, default: '' },
       avatarUrl: { type: String, default: '' },
