@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import Navbar from './components/Navbar.jsx';
-import { EmptyState } from './components/Feedback.jsx';
+import { EmptyState, ErrorBoundary } from './components/Feedback.jsx';
 import { ProtectedRoute } from './context/AuthContext.jsx';
 import LandingPage from './pages/LandingPage.jsx';
 import { LoginPage, RegisterPage } from './pages/AuthPages.jsx';
@@ -72,8 +72,13 @@ export default function App() {
 
   return (
     <div className="page">
+      <a className="skip-link" href="#main-content">
+        Skip to main content
+      </a>
       <Navbar currentPath={route.path} />
-      <main className="page-content">{renderPage()}</main>
+      <main id="main-content" className="page-content">
+        <ErrorBoundary resetKey={route.path}>{renderPage()}</ErrorBoundary>
+      </main>
       <footer>Built by the GitHub Portfolio Generator team · PS01</footer>
     </div>
   );

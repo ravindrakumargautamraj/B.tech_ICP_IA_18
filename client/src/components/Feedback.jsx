@@ -1,3 +1,4 @@
+import { Component } from 'react';
 import { AlertCircle, CheckCircle2, Info, Loader2, AlertTriangle, FolderOpen } from 'lucide-react';
 
 const STATUS_VARIANTS = {
@@ -55,4 +56,48 @@ export function EmptyState({ title, description, action = null }) {
 export function PortfolioStatusBadge({ status = 'DRAFT' }) {
   const meta = STATUS_VARIANTS[status] || STATUS_VARIANTS.DRAFT;
   return <span className={`badge badge-${meta.tone}`}>{meta.label}</span>;
+}
+
+export class ErrorBoundary extends Component {
+  constructor(props) {
+    super(props);
+    this.state = { hasError: false, errorMessage: '' };
+  }
+
+  static getDerivedStateFromError(error) {
+    return {
+      hasError: true,
+      errorMessage: error?.message || 'An unexpected rendering error occurred.'
+    };
+  }
+
+  componentDidUpdate(prevProps) {
+    if (this.state.hasError && prevProps.resetKey !== this.props.resetKey) {
+      this.setState({ hasError: false, errorMessage: '' });
+    }
+  }
+
+  render() {
+    if (this.state.hasError) {
+      return (
+        <section className="guard-card" role="alert">
+          <div className="guard-icon guard-icon-warn">
+            <AlertTriangle size={24} aria-hidden="true" />
+          </div>
+          <h2>Something went wrong</h2>
+          <p>{this.state.errorMessage}</p>
+          <div className="guard-actions">
+            <button
+              type="button"
+              className="btn-primary"
+              onClick={() => this.setState({ hasError: false, errorMessage: '' })}
+            >
+              Try again
+            </button>
+          </div>
+        </section>
+      );
+    }
+    return this.props.children;
+  }
 }

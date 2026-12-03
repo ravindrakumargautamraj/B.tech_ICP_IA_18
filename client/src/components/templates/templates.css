@@ -10,6 +10,7 @@
   border: 1px solid var(--tpl-border);
   border-radius: 18px;
   padding: 28px;
+  overflow-wrap: anywhere;
 }
 
 .tpl-theme-light {

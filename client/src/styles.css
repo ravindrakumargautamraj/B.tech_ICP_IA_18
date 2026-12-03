@@ -42,6 +42,23 @@ select {
   outline-offset: 2px;
 }
 
+.skip-link {
+  position: absolute;
+  left: -9999px;
+  top: 8px;
+  z-index: 100;
+  background: var(--accent);
+  color: #fff;
+  padding: 10px 16px;
+  border-radius: 10px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.skip-link:focus {
+  left: 16px;
+}
+
 .page {
   max-width: 1120px;
   margin: auto;
@@ -1144,6 +1161,26 @@ select {
 @media (max-width: 650px) {
   .admin-stats {
     grid-template-columns: 1fr;
+  }
+
+  .profile-card-head {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .dash-sync-form,
+  .editor-inline {
+    flex-direction: column;
+  }
+
+  .dash-sync-form button,
+  .editor-inline button {
+    width: 100%;
+  }
+
+  .profile-bio,
+  .status-banner-body {
+    overflow-wrap: anywhere;
   }
 }
 
