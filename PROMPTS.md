@@ -1,0 +1,21 @@
+# PROMPTS.md
+
+Record the 10–20 most important AI coding prompts used by the team.
+
+For each prompt, add:
+- Date
+- Member
+- Prompt summary
+- Files/features produced
+- What was reviewed or changed manually
+
+Do not paste API keys, passwords, or private information here.
+
+## Member 3 — AI, Scoring & Resume (`feature/ai-resume`)
+
+### 1. Repository Scoring & Ranking
+- **Date:** 2026-12-03
+- **Member:** Member 3 (AI / data)
+- **Prompt summary:** Implement `portfolio-score.service.js` using the PS01 scoring formula (stars capped at 100, recency 1.0 under 30 days decaying linearly to 0 at 2 years, README quality from length/headings/images/setup, homepage, topics), exclude forks/archived/empty repos, break ties by most recent push, support both GitHub REST and Snapshot repo fields, and add deterministic unit tests with fixed dates and fewer than 6 eligible repos.
+- **Files/features produced:** `server/src/services/portfolio-score.service.js`, `server/tests/portfolio-score.service.test.js`, `server/package.json`, `.gitignore`
+- **What was reviewed or changed manually:** Verified star saturation at 100, exact 30-to-730 day recency curve, and tie-breaking by `pushed_at`/`pushedAt` using fixed `now` timestamps.
