@@ -3,6 +3,8 @@ import cors from 'cors';
 import helmet from 'helmet';
 import rateLimit from 'express-rate-limit';
 import githubRoutes from './routes/github.routes.js';
+import generationRoutes from './routes/generation.routes.js';
+import previewRoutes from './routes/preview.routes.js';
 import authRoutes from './routes/auth.routes.js';
 import portfolioRoutes from './routes/portfolio.routes.js';
 import publicRoutes, { templateRouter } from './routes/public.routes.js';
@@ -31,6 +33,8 @@ app.get('/api/v1/health', (_req, res) => res.json({ success: true, data: { statu
 
 app.use('/api/v1/auth', authLimiter, authRoutes);
 app.use('/api/v1/github', githubRoutes);
+app.use('/api/v1/generations', generationRoutes);
+app.use('/api/v1/preview', previewRoutes);
 app.use('/api/v1/portfolios', portfolioRoutes);
 app.use('/api/v1/public', publicRoutes);
 app.use('/api/v1/templates', templateRouter);

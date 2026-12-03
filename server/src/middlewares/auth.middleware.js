@@ -4,18 +4,14 @@ import jwt from 'jsonwebtoken';
  * Verify `Authorization: Bearer <token>` and attach `req.user = { id, sub, role }`.
  */
 export function requireAuth(req, res, next) {
-  const header = req.headers.authorization;
-  if (!header || !header.startsWith('Bearer ')) {
-    return res.status(401).json({
-      success: false,
-      error: {
-        code: 'UNAUTHENTICATED',
-        message: 'Authentication token is required'
-      }
-    });
+  const header = req.headers?.authorization;
+  let token = '';
+  if (header && header.startsWith('Bearer ')) {
+    token = header.slice('Bearer '.length).trim();
+  } else if (typeof req.query?.token === 'string' && req.query.token.trim()) {
+    token = req.query.token.trim();
   }
 
-  const token = header.slice('Bearer '.length).trim();
   if (!token) {
     return res.status(401).json({
       success: false,

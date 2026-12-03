@@ -124,4 +124,19 @@ templateRouter.get('/', async (_req, res, next) => {
   }
 });
 
+router.get('/sitemap', async (_req, res, next) => {
+  try {
+    const items = await Portfolio.find({ status: 'PUBLISHED' })
+      .select('slug updatedAt')
+      .sort({ updatedAt: -1 })
+      .lean();
+    return res.json({
+      success: true,
+      data: items.map((p) => ({ slug: p.slug, updatedAt: p.updatedAt }))
+    });
+  } catch (err) {
+    return next(err);
+  }
+});
+
 export default router;
