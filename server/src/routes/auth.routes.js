@@ -44,9 +44,15 @@ function signAccessToken(user) {
   if (!process.env.JWT_SECRET) {
     throw new Error('JWT_SECRET is missing');
   }
-  return jwt.sign({ sub: String(user._id || user.id), role: user.role }, process.env.JWT_SECRET, {
-    expiresIn: '7d'
-  });
+  return jwt.sign(
+    {
+      sub: String(user._id || user.id),
+      role: user.role,
+      tokenVersion: user.tokenVersion ?? 0
+    },
+    process.env.JWT_SECRET,
+    { expiresIn: '7d' }
+  );
 }
 
 function formatUserResponse(user) {
@@ -118,9 +124,25 @@ router.post('/login', validateBody(loginSchema), async (req, res, next) => {
   }
 });
 
-router.post('/logout', (_req, res) => {
-  res.clearCookie('gh_oauth_state', { path: '/api/v1/auth' });
-  return res.json({ success: true, message: 'Logged out successfully' });
+router.post('/logout', async (req, res, next) => {
+  try {
+    const header = req.headers.authorization;
+    if (header && header.startsWith('Bearer ') && process.env.JWT_SECRET) {
+      const token = header.slice('Bearer '.length).trim();
+      try {
+        const payload = jwt.verify(token, process.env.JWT_SECRET);
+        if (payload?.sub) {
+          await User.findByIdAndUpdate(payload.sub, { $inc: { tokenVersion: 1 } });
+        }
+      } catch {
+        // Ignore expired/invalid tokens on logout; still clear cookies.
+      }
+    }
+    res.clearCookie('gh_oauth_state', { path: '/api/v1/auth' });
+    return res.json({ success: true, message: 'Logged out successfully' });
+  } catch (err) {
+    return next(err);
+  }
 });
 
 router.get('/github', (req, res) => {

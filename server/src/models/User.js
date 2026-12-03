@@ -9,7 +9,8 @@ const userSchema = new mongoose.Schema(
     githubUsername: { type: String, lowercase: true, trim: true, unique: true, sparse: true },
     githubToken: { type: String, select: false, default: null },
     role: { type: String, enum: ['ADMIN', 'CREATOR'], default: 'CREATOR' },
-    isActive: { type: Boolean, default: true }
+    isActive: { type: Boolean, default: true },
+    tokenVersion: { type: Number, default: 0 }
   },
   { timestamps: true }
 );

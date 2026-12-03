@@ -58,18 +58,18 @@ export async function getPortfolioAnalytics(portfolio, days = 30) {
       { $project: { _id: 0, date: '$_id', views: 1 } }
     ]),
     Event.aggregate([
-      { $match: { portfolioId } },
+      { $match: { portfolioId, at: { $gte: since } } },
       { $group: { _id: '$type', count: { $sum: 1 } } }
     ]),
     Event.aggregate([
-      { $match: { portfolioId, type: 'PROJECT_CLICK', projectId: { $nin: [null, ''] } } },
+      { $match: { portfolioId, type: 'PROJECT_CLICK', projectId: { $nin: [null, ''] }, at: { $gte: since } } },
       { $group: { _id: '$projectId', clicks: { $sum: 1 } } },
       { $sort: { clicks: -1 } },
       { $limit: 10 },
       { $project: { _id: 0, projectId: '$_id', clicks: 1 } }
     ]),
     Event.aggregate([
-      { $match: { portfolioId, type: 'VIEW' } },
+      { $match: { portfolioId, type: 'VIEW', at: { $gte: since } } },
       { $group: { _id: { $ifNull: ['$referrer', 'direct'] }, count: { $sum: 1 } } },
       { $sort: { count: -1 } },
       { $limit: 10 },
