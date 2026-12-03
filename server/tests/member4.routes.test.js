@@ -2,6 +2,7 @@ import { describe, it, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { PassThrough } from 'node:stream';
 import http from 'node:http';
+import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import mongoose from 'mongoose';
 import app from '../src/app.js';
@@ -263,5 +264,49 @@ describe('Member 4 — Auth, Ownership 403, Slug 409, Public 404, Admin RBAC', (
 
     assert.equal(res.status, 403);
     assert.equal(res.json.error.code, 'FORBIDDEN');
+  });
+
+  it('returns 401 INVALID_CREDENTIALS when login password is wrong', async () => {
+    process.env.JWT_SECRET = TEST_SECRET;
+    const hash = await bcrypt.hash('CorrectPass@123', 4);
+    User.findOne = () => ({
+      select: async () => ({
+        _id: new mongoose.Types.ObjectId(),
+        name: 'Prakhar',
+        email: 'prakhar@demo.com',
+        passwordHash: hash,
+        role: 'CREATOR',
+        isActive: true
+      })
+    });
+
+    const res = await requestApp('POST', '/api/v1/auth/login', {
+      body: { email: 'prakhar@demo.com', password: 'WrongPassword!' }
+    });
+
+    assert.equal(res.status, 401);
+    assert.equal(res.json.error.code, 'INVALID_CREDENTIALS');
+  });
+
+  it('returns 403 ACCOUNT_DISABLED when an inactive user attempts to login', async () => {
+    process.env.JWT_SECRET = TEST_SECRET;
+    const hash = await bcrypt.hash('CorrectPass@123', 4);
+    User.findOne = () => ({
+      select: async () => ({
+        _id: new mongoose.Types.ObjectId(),
+        name: 'Disabled User',
+        email: 'disabled@demo.com',
+        passwordHash: hash,
+        role: 'CREATOR',
+        isActive: false
+      })
+    });
+
+    const res = await requestApp('POST', '/api/v1/auth/login', {
+      body: { email: 'disabled@demo.com', password: 'CorrectPass@123' }
+    });
+
+    assert.equal(res.status, 403);
+    assert.equal(res.json.error.code, 'ACCOUNT_DISABLED');
   });
 });
