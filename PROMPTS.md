@@ -33,3 +33,10 @@ Do not paste API keys, passwords, or private information here.
 - **Prompt summary:** Add Zod schema validation (`description <= 220` chars, `tags` 1..5) to `ai.service.js`, retry once on invalid JSON or schema failure, mark missing/non-English READMEs as `lowConfidence`, synthesize useful fallback descriptions and tech tags when `AI_API_KEY` is missing or the provider fails, and test invalid JSON, missing README, and provider failure.
 - **Files/features produced:** `server/package.json`, `server/package-lock.json`, `server/src/services/ai.service.js`, `server/tests/ai.service.test.js`
 - **What was reviewed or changed manually:** Verified single-retry behavior, HTML stripping inside Zod transforms, and fallback tag inference from language/topics/keywords.
+
+### 4. Grounded Developer Bio & Manual-Edit Preservation
+- **Date:** 2026-12-03
+- **Member:** Member 3 (AI / data)
+- **Prompt summary:** Create `server/prompts/write-bio.md`, add Zod-validated grounded bio generation (`generateBio`/`writeBio`) with deterministic fallback from profile and project metadata, and add `regeneratePortfolioCopy` plus field-level `isEdited` checks so manual edits to `bio`, `headline`, and `project.description` are never overwritten during regeneration/sync.
+- **Files/features produced:** `server/prompts/write-bio.md`, `server/src/services/ai.service.js`, `server/tests/ai.service.test.js`
+- **What was reviewed or changed manually:** Verified that edited fields skip AI API calls completely and custom (`repoId: null`) projects remain intact during regeneration.
