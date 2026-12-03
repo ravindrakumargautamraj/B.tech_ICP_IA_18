@@ -2,11 +2,15 @@ import { describe, it, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { PassThrough } from 'node:stream';
 import http from 'node:http';
+import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import mongoose from 'mongoose';
 import app from '../src/app.js';
 import User from '../src/models/User.js';
 import Portfolio from '../src/models/Portfolio.js';
+import Event from '../src/models/Event.js';
+import { requireAuth } from '../src/middlewares/auth.middleware.js';
+import { getPortfolioAnalytics } from '../src/services/analytics.service.js';
 import { encryptToken, decryptToken } from '../src/utils/crypto.js';
 import { stripMongoOperators } from '../src/middlewares/sanitize.middleware.js';
 import { buildVisitorHash } from '../src/utils/visitorHash.js';
@@ -99,18 +103,22 @@ describe('Member 4 — Security utilities', () => {
 
 describe('Member 4 — Auth, Ownership 403, Slug 409, Public 404, Admin RBAC', () => {
   const originalFindOneUser = User.findOne;
+  const originalFindByIdUser = User.findById;
   const originalFindByIdPortfolio = Portfolio.findById;
   const originalFindOnePortfolio = Portfolio.findOne;
   const originalFindPortfolio = Portfolio.find;
   const originalCreatePortfolio = Portfolio.create;
+  const originalAggregateEvent = Event.aggregate;
   const prevSecret = process.env.JWT_SECRET;
 
   afterEach(() => {
     User.findOne = originalFindOneUser;
+    User.findById = originalFindByIdUser;
     Portfolio.findById = originalFindByIdPortfolio;
     Portfolio.findOne = originalFindOnePortfolio;
     Portfolio.find = originalFindPortfolio;
     Portfolio.create = originalCreatePortfolio;
+    Event.aggregate = originalAggregateEvent;
     if (prevSecret === undefined) delete process.env.JWT_SECRET;
     else process.env.JWT_SECRET = prevSecret;
   });
@@ -263,5 +271,93 @@ describe('Member 4 — Auth, Ownership 403, Slug 409, Public 404, Admin RBAC', (
 
     assert.equal(res.status, 403);
     assert.equal(res.json.error.code, 'FORBIDDEN');
+  });
+
+  it('returns 401 INVALID_CREDENTIALS when login password is wrong', async () => {
+    process.env.JWT_SECRET = TEST_SECRET;
+    const hash = await bcrypt.hash('CorrectPass@123', 4);
+    User.findOne = () => ({
+      select: async () => ({
+        _id: new mongoose.Types.ObjectId(),
+        name: 'Prakhar',
+        email: 'prakhar@demo.com',
+        passwordHash: hash,
+        role: 'CREATOR',
+        isActive: true
+      })
+    });
+
+    const res = await requestApp('POST', '/api/v1/auth/login', {
+      body: { email: 'prakhar@demo.com', password: 'WrongPassword!' }
+    });
+
+    assert.equal(res.status, 401);
+    assert.equal(res.json.error.code, 'INVALID_CREDENTIALS');
+  });
+
+  it('returns 403 ACCOUNT_DISABLED when an inactive user attempts to login', async () => {
+    process.env.JWT_SECRET = TEST_SECRET;
+    const hash = await bcrypt.hash('CorrectPass@123', 4);
+    User.findOne = () => ({
+      select: async () => ({
+        _id: new mongoose.Types.ObjectId(),
+        name: 'Disabled User',
+        email: 'disabled@demo.com',
+        passwordHash: hash,
+        role: 'CREATOR',
+        isActive: false
+      })
+    });
+
+    const res = await requestApp('POST', '/api/v1/auth/login', {
+      body: { email: 'disabled@demo.com', password: 'CorrectPass@123' }
+    });
+
+    assert.equal(res.status, 403);
+    assert.equal(res.json.error.code, 'ACCOUNT_DISABLED');
+  });
+
+  it('blocks deactivated users and revoked tokenVersion when requireAuth checks DB', async () => {
+    process.env.JWT_SECRET = TEST_SECRET;
+    const uid = new mongoose.Types.ObjectId();
+    const token = jwt.sign({ sub: String(uid), role: 'CREATOR', tokenVersion: 0 }, TEST_SECRET);
+
+    const makeMockRes = () => {
+      const r = { statusCode: 200, body: null, status(c) { this.statusCode = c; return this; }, json(b) { this.body = b; return this; } };
+      return r;
+    };
+
+    User.findById = () => ({ select: () => ({ lean: async () => ({ _id: uid, role: 'CREATOR', isActive: false, tokenVersion: 0 }) }) });
+    const resDisabled = makeMockRes();
+    await requireAuth({ headers: { authorization: `Bearer ${token}` }, _forceDbAuthCheck: true }, resDisabled, () => {});
+    assert.equal(resDisabled.statusCode, 403);
+    assert.equal(resDisabled.body.error.code, 'ACCOUNT_DISABLED');
+
+    User.findById = () => ({ select: () => ({ lean: async () => ({ _id: uid, role: 'CREATOR', isActive: true, tokenVersion: 1 }) }) });
+    const resRevoked = makeMockRes();
+    await requireAuth({ headers: { authorization: `Bearer ${token}` }, _forceDbAuthCheck: true }, resRevoked, () => {});
+    assert.equal(resRevoked.statusCode, 401);
+    assert.equal(resRevoked.body.error.code, 'TOKEN_REVOKED');
+
+    User.findById = () => ({ select: () => ({ lean: async () => ({ _id: uid, role: 'ADMIN', isActive: true, tokenVersion: 0 }) }) });
+    const reqPromoted = { headers: { authorization: `Bearer ${token}` }, _forceDbAuthCheck: true };
+    let nextCalled = false;
+    await requireAuth(reqPromoted, makeMockRes(), () => { nextCalled = true; });
+    assert.equal(nextCalled, true);
+    assert.equal(reqPromoted.user.role, 'ADMIN');
+  });
+
+  it('applies date-range filter across all analytics aggregations', async () => {
+    const matchStages = [];
+    Event.aggregate = async (pipeline) => {
+      matchStages.push(pipeline[0].$match);
+      return [];
+    };
+
+    await getPortfolioAnalytics({ _id: new mongoose.Types.ObjectId(), projects: [] }, 7);
+    assert.equal(matchStages.length, 4);
+    for (const match of matchStages) {
+      assert.ok(match.at && match.at.$gte instanceof Date);
+    }
   });
 });

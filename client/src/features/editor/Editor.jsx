@@ -163,6 +163,7 @@ export default function Editor({ initialPortfolio = null, onSave = null }) {
   const [slugSuggestions, setSlugSuggestions] = useState([]);
 
   const isDirtyRef = useRef(false);
+  const revisionRef = useRef(0);
   const debounceRef = useRef(null);
 
   useEffect(() => {
@@ -210,6 +211,7 @@ export default function Editor({ initialPortfolio = null, onSave = null }) {
   }
 
   async function persistChanges(nextForm) {
+    const sentRevision = revisionRef.current;
     setSaveState('saving');
     setStatusMessage('');
     setSlugSuggestions([]);
@@ -217,16 +219,20 @@ export default function Editor({ initialPortfolio = null, onSave = null }) {
       const payload = buildPatchPayload(nextForm);
       const saver = onSave || updateMyPortfolio;
       const saved = await saver(payload);
-      if (saved && typeof saved === 'object' && saved.slug) {
+      if (sentRevision === revisionRef.current) {
         isDirtyRef.current = false;
-        setForm(normalizePortfolioState(saved));
+        if (saved && typeof saved === 'object' && saved.slug) {
+          setForm(normalizePortfolioState(saved));
+        }
+        setSaveState('saved');
       }
-      setSaveState('saved');
     } catch (err) {
-      setSaveState('error');
-      setStatusMessage(err.message || 'Autosave failed.');
-      if (Array.isArray(err.details?.suggestions)) {
-        setSlugSuggestions(err.details.suggestions);
+      if (sentRevision === revisionRef.current) {
+        setSaveState('error');
+        setStatusMessage(err.message || 'Autosave failed.');
+        if (Array.isArray(err.details?.suggestions)) {
+          setSlugSuggestions(err.details.suggestions);
+        }
       }
     }
   }
@@ -241,6 +247,7 @@ export default function Editor({ initialPortfolio = null, onSave = null }) {
   }, [form]);
 
   function applyUpdate(updater) {
+    revisionRef.current += 1;
     isDirtyRef.current = true;
     setSaveState('idle');
     setForm((prev) => {
@@ -252,6 +259,7 @@ export default function Editor({ initialPortfolio = null, onSave = null }) {
   function handleUndo() {
     if (history.length === 0) return;
     const previous = history[history.length - 1];
+    revisionRef.current += 1;
     isDirtyRef.current = true;
     setHistory((h) => h.slice(0, -1));
     setForm(previous);

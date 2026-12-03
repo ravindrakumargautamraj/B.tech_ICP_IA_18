@@ -13,6 +13,13 @@ import ApiQuota from '../src/models/ApiQuota.js';
 dotenv.config();
 
 async function seed() {
+  const isProd = process.env.NODE_ENV === 'production';
+  const adminPassword = process.env.SEED_ADMIN_PASSWORD || (isProd ? '' : 'Admin@123');
+  const creatorPassword = process.env.SEED_CREATOR_PASSWORD || (isProd ? '' : 'Creator@123');
+  if (!adminPassword || !creatorPassword) {
+    throw new Error('SEED_ADMIN_PASSWORD and SEED_CREATOR_PASSWORD must be set in production');
+  }
+
   await connectDB();
 
   const templatesData = [
@@ -43,7 +50,7 @@ async function seed() {
     await Template.findOneAndUpdate({ key: tpl.key }, { $set: tpl }, { upsert: true, new: true });
   }
 
-  const adminPasswordHash = await bcrypt.hash('Admin@123', 10);
+  const adminPasswordHash = await bcrypt.hash(adminPassword, 10);
   await User.findOneAndUpdate(
     { email: 'admin@demo.com' },
     {
@@ -58,7 +65,7 @@ async function seed() {
     { upsert: true, new: true }
   );
 
-  const creatorPasswordHash = await bcrypt.hash('Creator@123', 10);
+  const creatorPasswordHash = await bcrypt.hash(creatorPassword, 10);
   const demoCreators = [
     {
       name: 'Aman Verma',

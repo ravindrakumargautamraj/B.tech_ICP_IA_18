@@ -44,9 +44,15 @@ function signAccessToken(user) {
   if (!process.env.JWT_SECRET) {
     throw new Error('JWT_SECRET is missing');
   }
-  return jwt.sign({ sub: String(user._id || user.id), role: user.role }, process.env.JWT_SECRET, {
-    expiresIn: '7d'
-  });
+  return jwt.sign(
+    {
+      sub: String(user._id || user.id),
+      role: user.role,
+      tokenVersion: user.tokenVersion ?? 0
+    },
+    process.env.JWT_SECRET,
+    { expiresIn: '7d' }
+  );
 }
 
 function formatUserResponse(user) {
@@ -118,10 +124,33 @@ router.post('/login', validateBody(loginSchema), async (req, res, next) => {
   }
 });
 
-router.post('/logout', (_req, res) => {
-  res.clearCookie('gh_oauth_state', { path: '/api/v1/auth' });
-  return res.json({ success: true, message: 'Logged out successfully' });
+router.post('/logout', async (req, res, next) => {
+  try {
+    const header = req.headers.authorization;
+    if (header && header.startsWith('Bearer ') && process.env.JWT_SECRET) {
+      const token = header.slice('Bearer '.length).trim();
+      try {
+        const payload = jwt.verify(token, process.env.JWT_SECRET);
+        if (payload?.sub) {
+          await User.findByIdAndUpdate(payload.sub, { $inc: { tokenVersion: 1 } });
+        }
+      } catch {
+        // Ignore expired/invalid tokens on logout; still clear cookies.
+      }
+    }
+    res.clearCookie('gh_oauth_state', { path: '/api/v1/auth' });
+    return res.json({ success: true, message: 'Logged out successfully' });
+  } catch (err) {
+    return next(err);
+  }
 });
+
+function getGithubCallbackUrl(req) {
+  if (process.env.GITHUB_CALLBACK_URL) {
+    return process.env.GITHUB_CALLBACK_URL.trim();
+  }
+  return `${req.protocol}://${req.get('host')}/api/v1/auth/github/callback`;
+}
 
 router.get('/github', (req, res) => {
   const clientId = process.env.GITHUB_CLIENT_ID;
@@ -138,11 +167,11 @@ router.get('/github', (req, res) => {
     maxAge: 10 * 60 * 1000
   });
 
-  const callbackUrl = `${req.protocol}://${req.get('host')}/api/v1/auth/github/callback`;
+  const callbackUrl = getGithubCallbackUrl(req);
   const params = new URLSearchParams({
     client_id: clientId,
     redirect_uri: callbackUrl,
-    scope: 'read:user',
+    scope: 'read:user user:email',
     state
   });
 
@@ -168,7 +197,12 @@ router.get('/github/callback', async (req, res, next) => {
     const tokenRes = await fetch('https://github.com/login/oauth/access_token', {
       method: 'POST',
       headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
-      body: JSON.stringify({ client_id: clientId, client_secret: clientSecret, code: String(code) })
+      body: JSON.stringify({
+        client_id: clientId,
+        client_secret: clientSecret,
+        code: String(code),
+        redirect_uri: getGithubCallbackUrl(req)
+      })
     });
     const tokenJson = await tokenRes.json();
     if (!tokenRes.ok || !tokenJson.access_token) {
@@ -201,7 +235,11 @@ router.get('/github/callback', async (req, res, next) => {
       email = `${String(ghUser.login).toLowerCase()}@users.noreply.github.com`;
     }
 
-    const encryptedGhToken = process.env.TOKEN_ENC_KEY ? encryptToken(accessToken) : null;
+    if (!process.env.TOKEN_ENC_KEY) {
+      return sendError(res, 500, 'SERVER_CONFIG_ERROR', 'TOKEN_ENC_KEY must be configured for GitHub OAuth');
+    }
+
+    const encryptedGhToken = encryptToken(accessToken);
     const githubId = String(ghUser.id);
     const githubUsername = String(ghUser.login).toLowerCase();
 

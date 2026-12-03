@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Sparkles, ArrowRight, Code2, LogOut, Eye, EyeOff } from 'lucide-react';
+import { Sparkles, ArrowRight, Code2, LogOut, Eye, EyeOff, BarChart3, ShieldCheck, Pencil } from 'lucide-react';
 import {
   generatePreview,
   getAuthToken,
@@ -11,13 +11,22 @@ import {
   setAuthToken
 } from './services/api.js';
 import Editor from './features/editor/Editor.jsx';
+import AnalyticsDashboard from './features/analytics/AnalyticsDashboard.jsx';
+import AdminDashboard from './features/admin/AdminDashboard.jsx';
+
+const PROTECTED_PATHS = new Set(['/app/editor', '/app/analytics', '/admin']);
+
+function normalizePath(rawPath) {
+  if (!rawPath || rawPath === '/') return '/';
+  return rawPath.replace(/\/+$/, '') || '/';
+}
 
 export default function App() {
-  const [view, setView] = useState('landing');
-  const [authMode, setAuthMode] = useState('login');
+  const [path, setPath] = useState(() => normalizePath(window.location.pathname));
   const [authForm, setAuthForm] = useState({ name: '', email: '', password: '' });
   const [showPassword, setShowPassword] = useState(false);
   const [authError, setAuthError] = useState('');
+  const [authChecked, setAuthChecked] = useState(() => !getAuthToken());
   const [user, setUser] = useState(null);
 
   const [username, setUsername] = useState('');
@@ -25,24 +34,54 @@ export default function App() {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
+  function navigate(nextPath) {
+    const clean = normalizePath(nextPath);
+    if (window.location.pathname !== clean) {
+      window.history.pushState(null, '', clean);
+    }
+    setPath(clean);
+  }
+
+  useEffect(() => {
+    const onPop = () => setPath(normalizePath(window.location.pathname));
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+  }, []);
+
   useEffect(() => {
     const hash = window.location.hash || '';
-    if (hash.startsWith('#token=')) {
+    const isOAuthCallback = hash.startsWith('#token=');
+    if (isOAuthCallback) {
       const token = decodeURIComponent(hash.slice('#token='.length));
       if (token) {
         setAuthToken(token);
-        window.history.replaceState(null, '', '/');
       }
+      window.history.replaceState(null, '', '/app/editor');
+      setPath('/app/editor');
     }
 
-    if (!getAuthToken()) return;
+    if (!getAuthToken()) {
+      setAuthChecked(true);
+      return;
+    }
+
     getMe()
       .then((me) => {
         setUser(me);
-        if (hash.startsWith('#token=')) setView('editor');
+        if (isOAuthCallback) {
+          navigate(me.role === 'ADMIN' ? '/admin' : '/app/editor');
+        }
       })
-      .catch(() => setUser(null));
+      .catch(() => setUser(null))
+      .finally(() => setAuthChecked(true));
   }, []);
+
+  useEffect(() => {
+    if (!authChecked) return;
+    if (PROTECTED_PATHS.has(path) && !user) {
+      navigate('/login');
+    }
+  }, [authChecked, path, user]);
 
   async function handleGenerate(e) {
     e.preventDefault();
@@ -63,13 +102,13 @@ export default function App() {
   async function handleAuthSubmit(e) {
     e.preventDefault();
     setAuthError('');
+    const isSignup = path === '/signup';
     try {
-      const data =
-        authMode === 'login'
-          ? await loginUser({ email: authForm.email, password: authForm.password })
-          : await registerUser(authForm);
+      const data = isSignup
+        ? await registerUser(authForm)
+        : await loginUser({ email: authForm.email, password: authForm.password });
       setUser(data.user);
-      setView('editor');
+      navigate(data.user?.role === 'ADMIN' ? '/admin' : '/app/editor');
     } catch (err) {
       setAuthError(err.message || 'Authentication failed.');
     }
@@ -78,41 +117,76 @@ export default function App() {
   async function handleLogout() {
     await logoutUser();
     setUser(null);
-    setView('landing');
+    navigate('/');
   }
+
+  const isAuthScreen = path === '/login' || path === '/signup';
+  const isSignup = path === '/signup';
 
   return (
     <main className="page">
       <nav className="nav">
-        <div className="brand" onClick={() => setView('landing')} style={{ cursor: 'pointer' }}>
+        <div className="brand" onClick={() => navigate('/')} style={{ cursor: 'pointer' }}>
           <span className="brand-icon"><Code2 size={20} /></span> DevFolio AI
         </div>
-        <div style={{ display: 'flex', gap: 16, alignItems: 'center' }}>
-          <a href="#how" onClick={() => setView('landing')}>How it works</a>
+        <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
+          <a href="#how" onClick={(e) => { e.preventDefault(); navigate('/'); }}>Home</a>
           {user ? (
             <>
-              <button type="button" className="btn-secondary" onClick={() => setView('editor')}>
-                Editor
-              </button>
+              {user.role === 'CREATOR' && (
+                <>
+                  <button type="button" className="btn-secondary" onClick={() => navigate('/app/editor')}>
+                    <Pencil size={14} /> Editor
+                  </button>
+                  <button type="button" className="btn-secondary" onClick={() => navigate('/app/analytics')}>
+                    <BarChart3 size={14} /> Analytics
+                  </button>
+                </>
+              )}
+              {user.role === 'ADMIN' && (
+                <button type="button" className="btn-secondary" onClick={() => navigate('/admin')}>
+                  <ShieldCheck size={14} /> Admin
+                </button>
+              )}
               <button type="button" className="btn-secondary" onClick={handleLogout}>
                 <LogOut size={14} /> Logout
               </button>
             </>
           ) : (
-            <button type="button" className="btn-primary" onClick={() => setView('auth')}>
+            <button type="button" className="btn-primary" onClick={() => navigate('/login')}>
               Sign in
             </button>
           )}
         </div>
       </nav>
 
-      {view === 'editor' && user && <Editor />}
+      {!authChecked && PROTECTED_PATHS.has(path) && (
+        <div className="dash-state" style={{ marginTop: 32 }}>Checking session…</div>
+      )}
 
-      {view === 'auth' && (
+      {authChecked && path === '/app/editor' && user && (
+        user.role === 'CREATOR'
+          ? <Editor />
+          : <div className="dash-state is-error" style={{ marginTop: 32 }}>403 Forbidden: Creator access required.</div>
+      )}
+
+      {authChecked && path === '/app/analytics' && user && (
+        user.role === 'CREATOR'
+          ? <AnalyticsDashboard />
+          : <div className="dash-state is-error" style={{ marginTop: 32 }}>403 Forbidden: Creator access required.</div>
+      )}
+
+      {authChecked && path === '/admin' && user && (
+        user.role === 'ADMIN'
+          ? <AdminDashboard />
+          : <div className="dash-state is-error" style={{ marginTop: 32 }}>403 Forbidden: Admin access required.</div>
+      )}
+
+      {isAuthScreen && (
         <section className="hero" style={{ maxWidth: 440, padding: '60px 0' }}>
-          <h2>{authMode === 'login' ? 'Welcome back' : 'Create Creator Account'}</h2>
+          <h2>{isSignup ? 'Create Creator Account' : 'Welcome back'}</h2>
           <form onSubmit={handleAuthSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 12, textAlign: 'left' }}>
-            {authMode === 'signup' && (
+            {isSignup && (
               <input
                 type="text"
                 placeholder="Full name"
@@ -152,7 +226,7 @@ export default function App() {
             </div>
             {authError && <p className="error">{authError}</p>}
             <button type="submit" className="btn-primary" style={{ justifyContent: 'center', padding: 12 }}>
-              {authMode === 'login' ? 'Login' : 'Create Account'}
+              {isSignup ? 'Create Account' : 'Login'}
             </button>
           </form>
 
@@ -166,19 +240,22 @@ export default function App() {
           </a>
 
           <p className="hint">
-            {authMode === 'login' ? 'No account yet? ' : 'Already have an account? '}
+            {isSignup ? 'Already have an account? ' : 'No account yet? '}
             <button
               type="button"
-              onClick={() => setAuthMode(authMode === 'login' ? 'signup' : 'login')}
+              onClick={() => {
+                setAuthError('');
+                navigate(isSignup ? '/login' : '/signup');
+              }}
               style={{ background: 'none', border: 0, color: '#a3e635', cursor: 'pointer' }}
             >
-              {authMode === 'login' ? 'Sign up' : 'Login'}
+              {isSignup ? 'Login' : 'Sign up'}
             </button>
           </p>
         </section>
       )}
 
-      {view === 'landing' && (
+      {path === '/' && (
         <>
           <section className="hero">
             <div className="eyebrow"><Sparkles size={15} /> YOUR GITHUB, REIMAGINED</div>
