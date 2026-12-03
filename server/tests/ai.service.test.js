@@ -1,10 +1,14 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  bioResponseSchema,
   buildDescribeProjectPrompt,
   cleanReadmeExcerpt,
   describeProject,
-  projectDescriptionSchema
+  generateBio,
+  projectDescriptionSchema,
+  regeneratePortfolioCopy,
+  writeBio
 } from '../src/services/ai.service.js';
 
 function makeGeminiResponse(text) {
@@ -218,5 +222,140 @@ describe('ai.service — Zod validation, single retry & fallbacks', () => {
     assert.equal(missingKey.fallbackReason, 'missing_api_key');
     assert.ok(missingKey.tags.includes('JavaScript'));
     assert.equal(projectDescriptionSchema.safeParse(missingKey).success, true);
+  });
+});
+
+describe('ai.service — Grounded developer bio & manual-edit preservation', () => {
+  it('generates a grounded bio from profile and projects via AI with Zod validation', async () => {
+    const capturedPrompts = [];
+    const mockFetch = async (_url, init) => {
+      const body = JSON.parse(init.body);
+      capturedPrompts.push(body.contents[0].parts[0].text);
+      return makeGeminiResponse(
+        JSON.stringify({
+          bio: 'Aarav Verma builds full-stack TypeScript and Node.js applications, including PulseBoard and QueryLens.',
+          headline: 'Full-Stack TypeScript Developer'
+        })
+      );
+    };
+
+    const profile = {
+      name: 'Aarav Verma',
+      login: 'aarav-dev',
+      location: 'Bengaluru',
+      public_repos: 18
+    };
+    const projects = [
+      { title: 'PulseBoard', tags: ['TypeScript', 'React'], description: { value: 'Realtime metrics UI', isEdited: false } },
+      { title: 'QueryLens', tags: ['Node.js', 'MongoDB'], description: { value: 'Query profiler', isEdited: false } }
+    ];
+
+    const bioResult = await generateBio(profile, projects, {
+      apiKey: 'test-key',
+      fetchFn: mockFetch
+    });
+
+    assert.equal(capturedPrompts.length, 1);
+    assert.ok(capturedPrompts[0].includes('Aarav Verma'));
+    assert.ok(capturedPrompts[0].includes('PulseBoard'));
+    assert.ok(capturedPrompts[0].includes('QueryLens'));
+    assert.equal(bioResult.source, 'ai');
+    assert.equal(bioResult.preserved, false);
+    assert.equal(bioResponseSchema.safeParse(bioResult).success, true);
+
+    const bioString = await writeBio(profile, projects, { apiKey: 'test-key', fetchFn: mockFetch });
+    assert.equal(bioString, bioResult.bio);
+  });
+
+  it('produces a grounded fallback bio referencing profile and project languages/names when AI is unavailable', async () => {
+    const profile = {
+      name: 'Meera Nair',
+      login: 'meera-codes',
+      bio: 'Open-source tooling enthusiast',
+      location: 'Kochi'
+    };
+    const projects = [
+      { name: 'route-guard', language: 'TypeScript', topics: ['express'] },
+      { name: 'cache-pilot', language: 'TypeScript', topics: ['redis'] }
+    ];
+
+    const fallbackBio = await generateBio(profile, projects, { apiKey: '' });
+    assert.equal(fallbackBio.source, 'fallback');
+    assert.ok(fallbackBio.bio.includes('Meera Nair'));
+    assert.ok(fallbackBio.bio.includes('route-guard'));
+    assert.ok(fallbackBio.bio.includes('TypeScript'));
+    assert.equal(bioResponseSchema.safeParse(fallbackBio).success, true);
+  });
+
+  it('preserves manually edited bio, headline, and project descriptions during regeneration', async () => {
+    let aiCallCount = 0;
+    const mockFetch = async (_url, init) => {
+      aiCallCount += 1;
+      const promptText = JSON.parse(init.body).contents[0].parts[0].text;
+      assert.equal(promptText.includes('Edited Repo'), false);
+      return makeGeminiResponse(
+        JSON.stringify({
+          description: 'Fresh AI description for unedited project.',
+          tags: ['Python', 'FastAPI']
+        })
+      );
+    };
+
+    const existingPortfolio = {
+      headline: { value: 'My Handcrafted Headline', isEdited: true },
+      bio: { value: 'I manually wrote this bio and sync must keep it.', isEdited: true },
+      projects: [
+        {
+          repoId: '101',
+          title: 'Edited Repo',
+          description: { value: 'User-edited summary must survive regeneration.', isEdited: true },
+          tags: ['React', 'CustomTag'],
+          visible: true,
+          order: 0
+        },
+        {
+          repoId: '102',
+          title: 'Unedited Repo',
+          description: { value: 'Old AI summary', isEdited: false },
+          tags: ['Python'],
+          visible: true,
+          order: 1
+        },
+        {
+          repoId: null,
+          title: 'Custom Offline Project',
+          description: { value: 'Capstone hardware build', isEdited: true },
+          tags: ['Arduino'],
+          visible: true,
+          order: 2
+        }
+      ]
+    };
+
+    const regenerated = await regeneratePortfolioCopy(
+      {
+        profile: { name: 'Riya', login: 'riya-dev' },
+        repos: [
+          { id: 101, name: 'Edited Repo', language: 'JavaScript', readmeExcerpt: 'Edited readme' },
+          { id: 102, name: 'Unedited Repo', language: 'Python', readmeExcerpt: 'FastAPI service' }
+        ],
+        existingPortfolio
+      },
+      { apiKey: 'test-key', fetchFn: mockFetch }
+    );
+
+    // Only repo 102 should trigger AI; bio, headline, and repo 101 must be preserved without AI calls
+    assert.equal(aiCallCount, 1);
+    assert.deepEqual(regenerated.headline, { value: 'My Handcrafted Headline', isEdited: true });
+    assert.deepEqual(regenerated.bio, { value: 'I manually wrote this bio and sync must keep it.', isEdited: true });
+
+    const proj101 = regenerated.projects.find((p) => p.repoId === '101');
+    const proj102 = regenerated.projects.find((p) => p.repoId === '102');
+    const customProj = regenerated.projects.find((p) => p.repoId === null);
+
+    assert.deepEqual(proj101.description, { value: 'User-edited summary must survive regeneration.', isEdited: true });
+    assert.deepEqual(proj101.tags, ['React', 'CustomTag']);
+    assert.deepEqual(proj102.description, { value: 'Fresh AI description for unedited project.', isEdited: false });
+    assert.ok(customProj && customProj.title === 'Custom Offline Project');
   });
 });
