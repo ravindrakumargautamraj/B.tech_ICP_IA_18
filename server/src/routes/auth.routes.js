@@ -201,7 +201,11 @@ router.get('/github/callback', async (req, res, next) => {
       email = `${String(ghUser.login).toLowerCase()}@users.noreply.github.com`;
     }
 
-    const encryptedGhToken = process.env.TOKEN_ENC_KEY ? encryptToken(accessToken) : null;
+    if (!process.env.TOKEN_ENC_KEY) {
+      return sendError(res, 500, 'SERVER_CONFIG_ERROR', 'TOKEN_ENC_KEY must be configured for GitHub OAuth');
+    }
+
+    const encryptedGhToken = encryptToken(accessToken);
     const githubId = String(ghUser.id);
     const githubUsername = String(ghUser.login).toLowerCase();
 
