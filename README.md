@@ -16,6 +16,15 @@ GitHub: `ravindrakumargautamraj`
 - Generated a one-page résumé PDF with selectable text and clickable links, using the creator’s project order and visibility settings.
 - Added 19 automated tests covering ranking, AI output, edit preservation and PDF generation.
 
+### Prakhar Saraswat — Member 4 (Backend, Authentication & Editor)
+GitHub: `prakharsaraswat07`
+
+- Extended MongoDB schemas (`User`, `Snapshot`, `Portfolio`) with GitHub OAuth fields, encrypted token storage, `tokenVersion` revocation, `^[a-z0-9-]{3,30}$` slug validation, and admin takedown fields; added AES-256-GCM encryption (`server/src/utils/crypto.js`), daily SHA-256 visitor hashing (`server/src/utils/visitorHash.js`), and Express-5-safe `mongoSanitize` middleware.
+- Implemented Zod-validated auth APIs (`/api/v1/auth/register`, `/login`, `/logout` with `tokenVersion` revocation, `/me`, and GitHub OAuth `/github` & `/github/callback` with CSRF `state`, `GITHUB_CALLBACK_URL`, and `read:user user:email` scope) plus live `isActive`, `role`, and `tokenVersion` checks in `requireAuth`.
+- Built Creator Portfolio CRUD and publishing APIs (`POST /api/v1/portfolios`, `GET /me`, `PATCH /me`, `PATCH /:id` with `403` ownership enforcement, `DELETE /me` & `/:id`, `POST /me/publish` with `409` slug suggestions, `POST /me/unpublish`) and public routes (`GET /api/v1/public/portfolios/:slug`, `GET .../resume.pdf`, `POST .../events`, `GET /api/v1/templates`).
+- Built date-filtered Creator Analytics (`GET /api/v1/portfolios/me/analytics`) and Admin Management APIs (`/api/v1/admin/stats`, `/quota`, `/generations`, `/users`, `/portfolios` takedown/restore, `/templates`), plus idempotent demo seeding (`server/scripts/seed.js`).
+- Upgraded the split-view `Editor` with 800ms debounced autosave (with `revisionRef` race guard), Undo history, drag-and-drop/arrow reordering, visibility toggles, custom projects, all five extra sections, Admin/Analytics dashboards, and 13 automated route/security tests (`server/tests/member4.routes.test.js`).
+
 ### Prakhar Pandey — Member 5 (Frontend Lead)
 - Built the dark developer-premium UI design system, client-side router, auth screens (`/login`, `/signup`, GitHub OAuth callback), landing page, and unsaved visitor preview (`/preview/:username` via `POST /api/v1/preview`).
 - Implemented three visually distinct responsive templates (`Minimal`, `Bento`, `Terminal`) with `accent`, `mode`, and `fontPair` controls, SVG data visualizations (`LanguageDonutChart`, `ContributionHeatmap`, `ViewsLineChart`, `QuotaUsageChart`), and public `/u/:slug` page with SEO/OG meta updates, 404 handling, resume PDF download, and `"Generated from public GitHub data."` disclaimer.

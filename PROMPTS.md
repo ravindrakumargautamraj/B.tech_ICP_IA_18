@@ -85,6 +85,29 @@ Do not paste API keys, passwords, or private information here.
 - **Files/features produced:** `server/tests/integration-pipeline.test.js`
 - **What was reviewed or changed manually:** Verified full 19/19 test pass via `npm --prefix server test` and documented pending live API/route verification separately.
 
+## Member 4 — Backend, Authentication & Editor (`feature/member4-backend-editor` & `feature/member4-dashboards-security`)
+
+### 1. Schemas, Encryption, Security Middleware & Auth + GitHub OAuth
+- **Date:** 2026-12-03
+- **Member:** Member 4 (Backend, Auth & Editor — Prakhar Saraswat)
+- **Prompt summary:** Update `User`, `Snapshot`, and `Portfolio` schemas with OAuth fields, `tokenVersion`, slug regex validation, and takedown metadata; add AES-256-GCM token encryption (`crypto.js`), Express-5-safe `mongoSanitize`, standard PS01 error responses in `app.js`, and complete `/api/v1/auth` routes (`/register`, `/login`, `/logout` revocation, `/github` + `/github/callback` with CSRF `state`, `GITHUB_CALLBACK_URL`, and `read:user user:email` scope) plus live `isActive`/`role`/`tokenVersion` verification in `requireAuth`.
+- **Files/features produced:** `server/src/models/User.js`, `server/src/models/Snapshot.js`, `server/src/models/Portfolio.js`, `server/src/utils/crypto.js`, `server/src/middlewares/sanitize.middleware.js`, `server/src/middlewares/auth.middleware.js`, `server/src/routes/auth.routes.js`, `server/src/app.js`, `server/.env.example`
+- **What was reviewed or changed manually:** Preserved `requireAuth` synchronous unit-test compatibility when Mongoose is disconnected, preserved Member 1's SSE `?token=` query support, and enforced `TOKEN_ENC_KEY` during OAuth token storage.
+
+### 2. Portfolio CRUD, Public/Resume PDF, Analytics & Admin APIs + Seed
+- **Date:** 2026-12-03
+- **Member:** Member 4 (Backend, Auth & Editor — Prakhar Saraswat)
+- **Prompt summary:** Build Creator Portfolio CRUD (`POST`, `GET /me`, `PATCH /me`, `PATCH /:id` with `403` ownership check, `DELETE`, `publish`/`unpublish` with `409` slug suggestions), public endpoints (`/public/portfolios/:slug`, `/resume.pdf`, `/events`, `/templates`), daily deduplicated `visitorHash` analytics aggregation (`analytics.service.js`), Admin APIs (`/admin/stats`, `/quota`, `/generations`, `/users`, `/portfolios` takedown/restore, `/templates`), idempotent demo seed (`server/scripts/seed.js`), and route/security tests.
+- **Files/features produced:** `server/src/routes/portfolio.routes.js`, `server/src/routes/public.routes.js`, `server/src/routes/admin.routes.js`, `server/src/services/analytics.service.js`, `server/src/utils/visitorHash.js`, `server/scripts/seed.js`, `server/tests/member4.routes.test.js`
+- **What was reviewed or changed manually:** Added date-range `$gte: since` filtering across all analytics aggregations, added env overrides for seed passwords, and verified 13 Member 4 route/security tests.
+
+### 3. Split-View Portfolio Editor, Autosave & Dashboards Integration
+- **Date:** 2026-12-03
+- **Member:** Member 4 (Backend, Auth & Editor — Prakhar Saraswat)
+- **Prompt summary:** Upgrade `Editor.jsx` and `api.js` to match the `Portfolio` schema with split-view live preview (Desktop/Mobile), drag-and-drop & arrow project reordering, visibility toggles, custom projects, tags, all five sections (`SKILLS`, `EXPERIENCE`, `EDUCATION`, `ACHIEVEMENT`, `LINKS`), Undo history, takedown banner, and 800ms debounced autosave with a revision guard; add initial `AnalyticsDashboard` and `AdminDashboard` views with role route guards.
+- **Files/features produced:** `client/src/features/editor/Editor.jsx`, `client/src/features/editor/editor.css`, `client/src/features/analytics/AnalyticsDashboard.jsx`, `client/src/features/admin/AdminDashboard.jsx`, `client/src/services/api.js`, `client/src/App.jsx`, `client/src/styles.css`
+- **What was reviewed or changed manually:** Added `revisionRef` in `Editor.jsx` to prevent stale autosave responses from overwriting newer edits and tested production Vite build.
+
 ## Member 5 — Frontend Lead (`feature/member-5-frontend-complete`)
 
 ### 1. Client Router, Auth Context & Landing/Visitor Preview Flow
