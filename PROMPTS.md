@@ -54,3 +54,9 @@ Do not paste API keys, passwords, or private information here.
 - **Prompt summary:** Add an end-to-end fixture integration test chaining `pickFeaturedRepositories`, `regeneratePortfolioCopy`, `buildResumeHtml`, and `generateResumePdf`, and verify syntax and test checks across all Member 3 services while keeping live Express route checks separated until backend scaffold merges.
 - **Files/features produced:** `server/tests/integration-pipeline.test.js`
 - **What was reviewed or changed manually:** Verified full 19/19 test pass via `npm --prefix server test` and documented pending live API/route verification separately.
+
+## Member 3 (AI, Scoring & Resume) Prompts
+- **Project Scoring:** Implemented weighted scoring formula (stars, recency, README quality, homepage, topics) excluding forks, archived, and empty repos.
+- **AI Content Generation:** Added README cleaning/trimming (6000 chars), Zod JSON validation, retry-once logic, and fallback to repo description.
+- **Resume PDF:** Built one-page, single-column ATS-friendly resume PDF generator with clickable links.
+
