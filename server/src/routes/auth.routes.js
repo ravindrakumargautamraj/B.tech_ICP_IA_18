@@ -145,6 +145,13 @@ router.post('/logout', async (req, res, next) => {
   }
 });
 
+function getGithubCallbackUrl(req) {
+  if (process.env.GITHUB_CALLBACK_URL) {
+    return process.env.GITHUB_CALLBACK_URL.trim();
+  }
+  return `${req.protocol}://${req.get('host')}/api/v1/auth/github/callback`;
+}
+
 router.get('/github', (req, res) => {
   const clientId = process.env.GITHUB_CLIENT_ID;
   if (!clientId) {
@@ -160,11 +167,11 @@ router.get('/github', (req, res) => {
     maxAge: 10 * 60 * 1000
   });
 
-  const callbackUrl = `${req.protocol}://${req.get('host')}/api/v1/auth/github/callback`;
+  const callbackUrl = getGithubCallbackUrl(req);
   const params = new URLSearchParams({
     client_id: clientId,
     redirect_uri: callbackUrl,
-    scope: 'read:user',
+    scope: 'read:user user:email',
     state
   });
 
@@ -190,7 +197,12 @@ router.get('/github/callback', async (req, res, next) => {
     const tokenRes = await fetch('https://github.com/login/oauth/access_token', {
       method: 'POST',
       headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
-      body: JSON.stringify({ client_id: clientId, client_secret: clientSecret, code: String(code) })
+      body: JSON.stringify({
+        client_id: clientId,
+        client_secret: clientSecret,
+        code: String(code),
+        redirect_uri: getGithubCallbackUrl(req)
+      })
     });
     const tokenJson = await tokenRes.json();
     if (!tokenRes.ok || !tokenJson.access_token) {
