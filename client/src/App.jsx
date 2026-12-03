@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Sparkles, ArrowRight, Code2 } from 'lucide-react';
 import { generatePreview } from './services/api.js';
+import Editor from './features/editor/Editor';
 
 export default function App() {
   const [username, setUsername] = useState('');
