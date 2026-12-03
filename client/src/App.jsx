@@ -1,8 +1,11 @@
 import { useEffect, useState } from 'react';
 import Navbar from './components/Navbar.jsx';
 import { EmptyState } from './components/Feedback.jsx';
+import { ProtectedRoute } from './context/AuthContext.jsx';
 import LandingPage from './pages/LandingPage.jsx';
 import { LoginPage, RegisterPage } from './pages/AuthPages.jsx';
+import DashboardPage from './pages/DashboardPage.jsx';
+import PublicPortfolioPage from './pages/PublicPortfolioPage.jsx';
 import { matchRoute, NAV_EVENT, navigateTo } from './utils/router.js';
 
 export default function App() {
@@ -30,6 +33,14 @@ export default function App() {
         return <LoginPage />;
       case 'register':
         return <RegisterPage />;
+      case 'dashboard':
+        return (
+          <ProtectedRoute>
+            <DashboardPage />
+          </ProtectedRoute>
+        );
+      case 'public':
+        return <PublicPortfolioPage slug={route.params.slug} />;
       default:
         return (
           <EmptyState

@@ -756,6 +756,288 @@ select {
   text-decoration: underline;
 }
 
+/* Dashboard & Public Portfolio */
+.dash-stack,
+.public-shell {
+  padding: 28px 0 48px;
+  display: grid;
+  gap: 22px;
+}
+
+.dash-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.dash-kicker {
+  margin: 0 0 4px;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  color: var(--lime);
+}
+
+.dash-header h1 {
+  margin: 0 0 6px;
+  font-size: 28px;
+}
+
+.dash-sub {
+  margin: 0;
+  color: var(--muted);
+}
+
+.dash-header-meta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.health-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  border: 1px solid var(--border-strong);
+}
+
+.health-ok {
+  color: var(--success);
+  border-color: rgba(74, 222, 128, 0.35);
+}
+
+.health-down {
+  color: var(--warning);
+  border-color: rgba(251, 191, 36, 0.35);
+}
+
+.dash-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 18px;
+}
+
+.dash-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 22px;
+  display: grid;
+  gap: 14px;
+  align-content: start;
+}
+
+.dash-card h2 {
+  margin: 0;
+  font-size: 18px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.dash-card-desc {
+  margin: 0;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.dash-sync-form {
+  display: flex;
+  gap: 10px;
+}
+
+.dash-sync-form input {
+  flex: 1;
+  min-width: 0;
+  background: var(--bg);
+  border: 1px solid var(--border-strong);
+  color: var(--text);
+  border-radius: 10px;
+  padding: 10px 12px;
+  font-size: 14px;
+}
+
+.progress-steps {
+  margin: 0;
+  padding: 12px 14px;
+  list-style: none;
+  background: var(--bg);
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  display: grid;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--subtle);
+}
+
+.progress-steps .step-active {
+  color: var(--success);
+  font-weight: 600;
+}
+
+.dash-action-row,
+.public-controls,
+.resume-toolbar-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+}
+
+.tpl-switcher {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  padding: 4px;
+  border-radius: 11px;
+  width: fit-content;
+}
+
+.tpl-switch-btn {
+  background: transparent;
+  border: 0;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+  padding: 7px 12px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.tpl-switch-active {
+  background: var(--accent);
+  color: #fff;
+}
+
+.dash-preview-head,
+.public-bar,
+.resume-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.dash-preview-head h2,
+.resume-toolbar h2 {
+  margin: 0;
+  font-size: 18px;
+}
+
+.resume-toolbar p {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.resume-toolbar select {
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border-strong);
+  border-radius: 9px;
+  padding: 8px 10px;
+  font-size: 13px;
+}
+
+.resume-sheet-wrap {
+  display: grid;
+  gap: 14px;
+}
+
+.resume-sheet {
+  background: #ffffff;
+  color: #111827;
+  border-radius: 12px;
+  padding: 32px;
+  max-width: 780px;
+  margin: auto;
+  width: 100%;
+  display: grid;
+  gap: 14px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.resume-compact {
+  padding: 22px;
+  font-size: 12px;
+  gap: 10px;
+}
+
+.resume-sheet h3 {
+  margin: 0;
+  font-size: 22px;
+}
+
+.resume-headline {
+  margin: 2px 0;
+  font-weight: 700;
+  color: #3730a3;
+}
+
+.resume-contact {
+  margin: 0;
+  color: #4b5563;
+  font-size: 12px;
+}
+
+.resume-sheet h4 {
+  margin: 0 0 6px;
+  padding-bottom: 3px;
+  border-bottom: 1px solid #d1d5db;
+  text-transform: uppercase;
+  font-size: 12px;
+  letter-spacing: 0.7px;
+}
+
+.resume-sheet ul {
+  margin: 0;
+  padding-left: 18px;
+  display: grid;
+  gap: 6px;
+}
+
+@media (max-width: 820px) {
+  .dash-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media print {
+  .nav-shell,
+  .dash-header,
+  .dash-grid,
+  .dash-preview,
+  .resume-toolbar,
+  footer,
+  .status-banner {
+    display: none !important;
+  }
+
+  body,
+  .page {
+    background: #fff !important;
+    padding: 0 !important;
+  }
+
+  .resume-sheet {
+    max-width: 100%;
+    padding: 0;
+  }
+}
+
 .steps {
   padding: 40px 0 72px;
 }
