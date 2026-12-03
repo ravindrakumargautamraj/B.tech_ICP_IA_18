@@ -123,6 +123,17 @@ export async function getAdminPortfolios(params = '') {
   return apiRequest(`/admin/portfolios${params}`);
 }
 
+export async function getAdminUsers(params = '') {
+  return apiRequest(`/admin/users${params}`);
+}
+
+export async function updateAdminUser(id, payload) {
+  return apiRequest(`/admin/users/${encodeURIComponent(id)}`, {
+    method: 'PATCH',
+    body: JSON.stringify(payload)
+  });
+}
+
 export async function takedownAdminPortfolio(id, payload) {
   return apiRequest(`/admin/portfolios/${encodeURIComponent(id)}`, {
     method: 'PATCH',
