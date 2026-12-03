@@ -5,6 +5,7 @@ import { ProtectedRoute } from './context/AuthContext.jsx';
 import LandingPage from './pages/LandingPage.jsx';
 import { LoginPage, RegisterPage } from './pages/AuthPages.jsx';
 import DashboardPage from './pages/DashboardPage.jsx';
+import EditorPage from './pages/EditorPage.jsx';
 import PublicPortfolioPage from './pages/PublicPortfolioPage.jsx';
 import { matchRoute, NAV_EVENT, navigateTo } from './utils/router.js';
 
@@ -37,6 +38,12 @@ export default function App() {
         return (
           <ProtectedRoute>
             <DashboardPage />
+          </ProtectedRoute>
+        );
+      case 'editor':
+        return (
+          <ProtectedRoute>
+            <EditorPage />
           </ProtectedRoute>
         );
       case 'public':
