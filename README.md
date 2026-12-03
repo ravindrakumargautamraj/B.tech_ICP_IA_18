@@ -9,9 +9,9 @@
 | Prakhar Pandey | `2415001131` | `prakharppp` | Member 5 — Frontend Lead |
 
 ## Live Links
-- Frontend: `https://b-tech-icp-ia-18.vercel.app/` 
-- Backend : `https://b-tech-icp-ia-18.onrender.com` 
-- Demo video: 
+- Frontend: https://b-tech-icp-ia-18.vercel.app/
+- Backend : https://b-tech-icp-ia-18.onrender.com
+- Demo video: `<Google Drive / YouTube unlisted link>`
 
 ## Tech Stack
 - **Frontend:** React, Vite, Lucide React, custom CSS design system & zero-dependency SVG charts
@@ -90,7 +90,7 @@ Base URL: `/api/v1`
 ## Known Limitations
 - Public `/u/:slug` is rendered client-side (React SPA) with dynamic document meta tags rather than Next.js SSR, so WhatsApp/LinkedIn link crawlers that do not execute JavaScript will see generic `index.html` meta tags; auto-generated `@vercel/og` images and `/sitemap.xml` are not implemented yet.
 - Bonus P2 features (`EXP-1` static HTML zip export and `AI-2` README improver diff) are not implemented.
-- Exported Postman collection / live production deployment URLs need to be added once deployed.
+- Exported Postman collection and demo video link are pending.
 
 ## Contributors
 
