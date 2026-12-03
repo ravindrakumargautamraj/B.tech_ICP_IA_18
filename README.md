@@ -16,6 +16,11 @@ GitHub: `ravindrakumargautamraj`
 - Generated a one-page résumé PDF with selectable text and clickable links, using the creator’s project order and visibility settings.
 - Added 19 automated tests covering ranking, AI output, edit preservation and PDF generation.
 
+### Prakhar Pandey — Member 5 (Frontend Lead)
+- Built the dark developer-premium UI design system, client-side router, auth screens (`/login`, `/signup`, GitHub OAuth callback), landing page, and unsaved visitor preview (`/preview/:username` via `POST /api/v1/preview`).
+- Implemented three visually distinct responsive templates (`Minimal`, `Bento`, `Terminal`) with `accent`, `mode`, and `fontPair` controls, SVG data visualizations (`LanguageDonutChart`, `ContributionHeatmap`, `ViewsLineChart`, `QuotaUsageChart`), and public `/u/:slug` page with SEO/OG meta updates, 404 handling, resume PDF download, and `"Generated from public GitHub data."` disclaimer.
+- Built Creator Dashboard (`/app`), live SSE Generation checklist (`/app/generate`), Template Gallery (`/app/templates`), Analytics (`/app/analytics`), Admin Console (`/admin`), and frontend unit tests (`client/tests/*.test.js`).
+
 ## How featured projects are ranked
 
 Forks, archived repositories and empty repositories are excluded. Each eligible repository receives a score out of 100.
