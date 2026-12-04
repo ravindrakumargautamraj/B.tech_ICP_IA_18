@@ -13,29 +13,57 @@ import { navigateTo } from '../utils/router.js';
 
 const AuthContext = createContext(null);
 
+function consumeOAuthHashToken() {
+  if (typeof window === 'undefined') return '';
+  const hash = window.location.hash || '';
+  if (!hash.startsWith('#token=')) return '';
+  let oauthToken = '';
+  try {
+    oauthToken = decodeURIComponent(hash.slice('#token='.length)).trim();
+  } catch {
+    oauthToken = hash.slice('#token='.length).trim();
+  }
+  if (oauthToken) {
+    setAuthToken(oauthToken);
+    window.history.replaceState(null, '', window.location.pathname || '/');
+  }
+  return oauthToken;
+}
+
+function readInitialToken() {
+  return consumeOAuthHashToken() || getAuthToken();
+}
+
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
-  const [token, setToken] = useState(() => getAuthToken());
-  const [loading, setLoading] = useState(() => Boolean(getAuthToken()));
+  const [token, setToken] = useState(() => readInitialToken());
+  const [loading, setLoading] = useState(() => Boolean(token));
+  const [authError, setAuthError] = useState('');
 
   const refreshUser = useCallback(async () => {
-    const activeToken = getAuthToken();
+    const hashToken = consumeOAuthHashToken();
+    const activeToken = hashToken || getAuthToken();
     if (!activeToken) {
       setToken('');
       setUser(null);
+      setAuthError('');
       setLoading(false);
       return null;
     }
     setLoading(true);
+    setAuthError('');
     try {
       const me = await getMe();
       setToken(activeToken);
       setUser(me);
       return me;
-    } catch {
-      clearAuthToken();
-      setToken('');
+    } catch (err) {
+      if (err?.status === 401 || err?.status === 403) {
+        clearAuthToken();
+        setToken('');
+      }
       setUser(null);
+      setAuthError(err?.message || 'Unable to verify your session.');
       return null;
     } finally {
       setLoading(false);
@@ -43,20 +71,12 @@ export function AuthProvider({ children }) {
   }, []);
 
   useEffect(() => {
-    const hash = typeof window !== 'undefined' ? window.location.hash || '' : '';
-    if (hash.startsWith('#token=')) {
-      const oauthToken = decodeURIComponent(hash.slice('#token='.length));
-      if (oauthToken) {
-        setAuthToken(oauthToken);
-        setToken(oauthToken);
-        window.history.replaceState(null, '', window.location.pathname || '/');
-      }
-    }
     refreshUser();
   }, [refreshUser]);
 
   const login = useCallback(async (credentials) => {
     const data = await loginUser(credentials);
+    setAuthError('');
     setToken(data.token);
     setUser(data.user);
     return data;
@@ -64,6 +84,7 @@ export function AuthProvider({ children }) {
 
   const register = useCallback(async (payload) => {
     const data = await registerUser(payload);
+    setAuthError('');
     setToken(data.token);
     setUser(data.user);
     return data;
@@ -71,6 +92,7 @@ export function AuthProvider({ children }) {
 
   const logout = useCallback(async () => {
     await logoutUser();
+    setAuthError('');
     setToken('');
     setUser(null);
   }, []);
@@ -80,6 +102,7 @@ export function AuthProvider({ children }) {
       token,
       user,
       loading,
+      authError,
       isAuthenticated: Boolean(token && user),
       isAdmin: user?.role === 'ADMIN',
       login,
@@ -87,7 +110,7 @@ export function AuthProvider({ children }) {
       logout,
       refreshUser
     }),
-    [token, user, loading, login, register, logout, refreshUser]
+    [token, user, loading, authError, login, register, logout, refreshUser]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

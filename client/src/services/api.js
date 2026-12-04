@@ -50,7 +50,7 @@ export class ApiError extends Error {
 }
 
 async function apiRequest(path, options = {}) {
-  const { fetchImpl = globalThis.fetch, skipAuth = false, ...fetchOptions } = options;
+  const { fetchImpl = globalThis.fetch, skipAuth = false, timeoutMs = 0, ...fetchOptions } = options;
   if (typeof fetchImpl !== 'function') {
     throw new ApiError('Fetch API is unavailable in this environment.');
   }
@@ -62,15 +62,37 @@ async function apiRequest(path, options = {}) {
     ...(fetchOptions.headers || {})
   };
 
+  let controller = null;
+  let timer = null;
+  let timedOut = false;
+  let signal = fetchOptions.signal;
+  if (!signal && timeoutMs > 0 && typeof AbortController !== 'undefined') {
+    controller = new AbortController();
+    signal = controller.signal;
+    timer = setTimeout(() => {
+      timedOut = true;
+      controller.abort();
+    }, timeoutMs);
+  }
+
   let response;
   try {
     response = await fetchImpl(`${getApiBase()}${path}`, {
       ...fetchOptions,
+      ...(signal ? { signal } : {}),
       headers
     });
   } catch (err) {
+    if (timedOut) {
+      throw new ApiError('The server took too long to respond. Please try again.', {
+        status: 0,
+        code: 'REQUEST_TIMEOUT'
+      });
+    }
     if (err?.name === 'AbortError') throw err;
     throw new ApiError('Cannot reach the backend server. Ensure the API is running.', { status: 0, code: 'NETWORK_ERROR' });
+  } finally {
+    if (timer) clearTimeout(timer);
   }
 
   const body = await response.json().catch(() => ({}));
@@ -142,7 +164,7 @@ export async function logoutUser(options = {}) {
 }
 
 export async function getMe(options = {}) {
-  const body = await apiRequest('/auth/me', options);
+  const body = await apiRequest('/auth/me', { timeoutMs: 15000, ...options });
   return body.data;
 }
 
@@ -151,7 +173,7 @@ export function getGitHubOAuthUrl() {
 }
 
 export async function getGitHubOAuthStatus(options = {}) {
-  const body = await apiRequest('/auth/github/status', { ...options, skipAuth: true });
+  const body = await apiRequest('/auth/github/status', { timeoutMs: 10000, ...options, skipAuth: true });
   return body.data;
 }
 

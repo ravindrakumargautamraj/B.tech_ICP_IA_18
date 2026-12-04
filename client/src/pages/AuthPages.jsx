@@ -101,16 +101,18 @@ function GitHubOAuthButton({ disabled = false, onError }) {
 }
 
 export function OAuthCallbackPage() {
-  const { isAuthenticated, user, loading } = useAuth();
+  const { isAuthenticated, user, loading, authError, refreshUser } = useAuth();
+  const [stalled, setStalled] = useState(false);
 
   useEffect(() => {
     if (!loading) {
+      setStalled(false);
       if (isAuthenticated) {
         redirectAfterAuth(user);
       } else {
         const query = typeof window !== 'undefined' ? parseQueryParams(window.location.search) : {};
-        const code = query.oauth_error || query.error;
-        const message = query.oauth_message || query.error_description;
+        const code = query.oauth_error || query.error || (authError ? 'OAUTH_FAILED' : '');
+        const message = query.oauth_message || query.error_description || authError || '';
         if (code || message) {
           const params = new URLSearchParams({
             ...(code ? { oauth_error: code } : {}),
@@ -121,8 +123,32 @@ export function OAuthCallbackPage() {
           navigateTo('/login', { replace: true });
         }
       }
+      return undefined;
     }
-  }, [loading, isAuthenticated, user]);
+
+    const timer = setTimeout(() => setStalled(true), 10000);
+    return () => clearTimeout(timer);
+  }, [loading, isAuthenticated, user, authError]);
+
+  if (loading && stalled) {
+    return (
+      <section className="auth-shell">
+        <div className="auth-card">
+          <StatusBanner variant="warning" title="Taking longer than expected">
+            The backend server may be waking up from sleep. You can retry verification or return to sign in.
+          </StatusBanner>
+          <div className="guard-actions">
+            <button type="button" className="btn-primary" onClick={() => { setStalled(false); refreshUser(); }}>
+              Retry verification
+            </button>
+            <button type="button" className="btn-secondary" onClick={() => navigateTo('/login', { replace: true })}>
+              Back to Sign In
+            </button>
+          </div>
+        </div>
+      </section>
+    );
+  }
 
   return <LoadingState label="Completing GitHub sign-in…" hint="Verifying your OAuth session." />;
 }
