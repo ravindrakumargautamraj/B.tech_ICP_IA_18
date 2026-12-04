@@ -3,8 +3,8 @@
 ## Team
 | Name | Roll No. | GitHub | Primary responsibility |
 |------|----------|--------|------------------------|
-| Ram Prakash Pandey | `<Roll No.>` | `prakashpandey95069` | Member 2 — Backend, GitHub API & Caching |
-| Ravindra Kumar Gautam | `<Roll No.>` | `ravindrakumargautamraj` | Member 3 — AI, Scoring & Résumé PDF |
+| Ram Prakash Pandey | `2415001265` | `prakashpandey95069` | Member 2 — Backend, GitHub API & Caching |
+| Ravindra Kumar Gautam | `2415001271` | `ravindrakumargautamraj` | Member 3 — AI, Scoring & Résumé PDF |
 | Prakhar Saraswat | `2415001132` | `prakharsaraswat07` | Member 4 — Backend, Authentication & Editor |
 | Prakhar Pandey | `2415001131` | `prakharppp` | Member 5 — Frontend Lead |
 
