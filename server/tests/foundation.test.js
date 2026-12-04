@@ -1,8 +1,11 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
+import http from 'node:http';
+import { PassThrough } from 'node:stream';
 import jwt from 'jsonwebtoken';
 import mongoose from 'mongoose';
 import { z } from 'zod';
+import app from '../src/app.js';
 import Portfolio from '../src/models/Portfolio.js';
 import Generation from '../src/models/Generation.js';
 import Event from '../src/models/Event.js';
@@ -168,5 +171,60 @@ describe('Backend foundation — Auth & Validation middlewares', () => {
     });
     assert.equal(called, true);
     assert.equal(reqGood.body.username, 'rahul-dev');
+  });
+});
+
+async function runAppRequest(method, url, headers = {}) {
+  const socket = new PassThrough();
+  socket.remoteAddress = '127.0.0.1';
+  const req = new http.IncomingMessage(socket);
+  req.method = method;
+  req.url = url;
+  req.originalUrl = url;
+  req.headers = headers;
+  req.push(null);
+
+  const responseHeaders = {};
+  const chunks = [];
+  return await new Promise((resolve, reject) => {
+    const res = new http.ServerResponse(req);
+    const origSetHeader = res.setHeader.bind(res);
+    res.setHeader = (name, val) => {
+      responseHeaders[String(name).toLowerCase()] = val;
+      return origSetHeader(name, val);
+    };
+    res.write = (chunk) => {
+      if (chunk) chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(String(chunk)));
+      return true;
+    };
+    res.end = (chunk) => {
+      if (chunk) chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(String(chunk)));
+      const text = Buffer.concat(chunks).toString('utf8');
+      resolve({ status: res.statusCode, headers: responseHeaders, body: text ? JSON.parse(text) : null });
+    };
+    app.handle(req, res, reject);
+  });
+}
+
+describe('Backend foundation — Root & CORS', () => {
+  it('GET / returns 200 status payload instead of 404 NOT_FOUND', async () => {
+    const res = await runAppRequest('GET', '/');
+    assert.equal(res.status, 200);
+    assert.equal(res.body.success, true);
+    assert.equal(res.body.data.status, 'ok');
+    assert.equal(res.body.data.health, '/api/v1/health');
+  });
+
+  it('allows configured & deployed Vercel origin in CORS and omits untrusted origins', async () => {
+    const allowed = await runAppRequest('GET', '/api/v1/health', {
+      origin: 'https://b-tech-icp-ia-18.vercel.app'
+    });
+    assert.equal(allowed.status, 200);
+    assert.equal(allowed.headers['access-control-allow-origin'], 'https://b-tech-icp-ia-18.vercel.app');
+
+    const blocked = await runAppRequest('GET', '/api/v1/health', {
+      origin: 'https://untrusted.example.com'
+    });
+    assert.equal(blocked.headers['access-control-allow-origin'], undefined);
   });
 });

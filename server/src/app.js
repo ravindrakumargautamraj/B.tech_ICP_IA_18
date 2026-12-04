@@ -15,8 +15,34 @@ import { sendError } from './utils/apiError.js';
 const app = express();
 app.set('trust proxy', 1);
 
+const DEFAULT_ALLOWED_ORIGINS = [
+  'http://localhost:5173',
+  'http://localhost:5174',
+  'https://b-tech-icp-ia-18.vercel.app'
+];
+
+function getAllowedOrigins() {
+  const configured = String(process.env.CLIENT_URL || '')
+    .split(',')
+    .map((origin) => origin.trim().replace(/\/+$/, ''))
+    .filter(Boolean);
+  return new Set([...DEFAULT_ALLOWED_ORIGINS, ...configured]);
+}
+
 app.use(helmet());
-app.use(cors({ origin: process.env.CLIENT_URL || 'http://localhost:5173', credentials: true }));
+app.use(
+  cors({
+    origin(origin, callback) {
+      if (!origin) return callback(null, true);
+      const normalized = origin.replace(/\/+$/, '');
+      if (getAllowedOrigins().has(normalized)) {
+        return callback(null, true);
+      }
+      return callback(null, false);
+    },
+    credentials: true
+  })
+);
 app.use(express.json({ limit: '1mb' }));
 app.use(mongoSanitize);
 
@@ -29,6 +55,13 @@ const authLimiter = rateLimit({
   message: { success: false, error: { code: 'RATE_LIMITED', message: 'Too many auth requests, try again later' } }
 });
 
+app.get('/', (_req, res) =>
+  res.json({
+    success: true,
+    data: { service: 'DevFolio AI API', status: 'ok', health: '/api/v1/health' },
+    message: 'GitHub Portfolio Generator API is running'
+  })
+);
 app.get('/api/v1/health', (_req, res) => res.json({ success: true, data: { status: 'ok' }, message: 'API is healthy' }));
 
 app.use('/api/v1/auth', authLimiter, authRoutes);
