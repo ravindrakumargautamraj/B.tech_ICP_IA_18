@@ -145,6 +145,50 @@ router.post('/logout', async (req, res, next) => {
   }
 });
 
+function isValidTokenEncKey(rawKey = process.env.TOKEN_ENC_KEY) {
+  return Boolean(rawKey && /^[0-9a-fA-F]{64}$/.test(rawKey.trim()));
+}
+
+function getGithubOAuthConfig() {
+  const clientId = process.env.GITHUB_CLIENT_ID ? process.env.GITHUB_CLIENT_ID.trim() : '';
+  const clientSecret = process.env.GITHUB_CLIENT_SECRET ? process.env.GITHUB_CLIENT_SECRET.trim() : '';
+  const hasEncKey = isValidTokenEncKey();
+  return {
+    configured: Boolean(clientId && clientSecret && hasEncKey),
+    clientId,
+    clientSecret,
+    hasEncKey
+  };
+}
+
+function getClientUrl() {
+  const first = String(process.env.CLIENT_URL || '')
+    .split(',')
+    .map((origin) => origin.trim().replace(/\/+$/, ''))
+    .find(Boolean);
+  return first || 'http://localhost:5173';
+}
+
+function wantsHtmlRedirect(req) {
+  return (
+    req.query?.format !== 'json' &&
+    String(req.headers?.accept || '')
+      .toLowerCase()
+      .includes('text/html')
+  );
+}
+
+function sendOAuthError(req, res, status, code, message) {
+  if (wantsHtmlRedirect(req)) {
+    const params = new URLSearchParams({
+      oauth_error: code,
+      oauth_message: message
+    });
+    return res.redirect(`${getClientUrl()}/login?${params.toString()}`);
+  }
+  return sendError(res, status, code, message);
+}
+
 function getGithubCallbackUrl(req) {
   if (process.env.GITHUB_CALLBACK_URL) {
     return process.env.GITHUB_CALLBACK_URL.trim();
@@ -152,10 +196,24 @@ function getGithubCallbackUrl(req) {
   return `${req.protocol}://${req.get('host')}/api/v1/auth/github/callback`;
 }
 
+router.get('/github/status', (_req, res) => {
+  const { configured } = getGithubOAuthConfig();
+  return res.json({
+    success: true,
+    data: {
+      provider: 'github',
+      enabled: configured
+    }
+  });
+});
+
 router.get('/github', (req, res) => {
-  const clientId = process.env.GITHUB_CLIENT_ID;
-  if (!clientId) {
-    return sendError(res, 501, 'OAUTH_NOT_CONFIGURED', 'GitHub OAuth is not configured on the server');
+  const { clientId, clientSecret, hasEncKey } = getGithubOAuthConfig();
+  if (!clientId || !clientSecret) {
+    return sendOAuthError(req, res, 501, 'OAUTH_NOT_CONFIGURED', 'GitHub OAuth is not configured on the server');
+  }
+  if (!hasEncKey) {
+    return sendOAuthError(req, res, 500, 'SERVER_CONFIG_ERROR', 'TOKEN_ENC_KEY must be configured for GitHub OAuth');
   }
 
   const state = crypto.randomBytes(16).toString('hex');
@@ -180,18 +238,30 @@ router.get('/github', (req, res) => {
 
 router.get('/github/callback', async (req, res, next) => {
   try {
-    const { code, state } = req.query;
+    const { code, state, error: oauthError, error_description: oauthErrorDescription } = req.query;
     const cookies = parseCookies(req.headers.cookie);
     res.clearCookie('gh_oauth_state', { path: '/api/v1/auth' });
 
-    if (!code || !state || !cookies.gh_oauth_state || cookies.gh_oauth_state !== String(state)) {
-      return sendError(res, 400, 'INVALID_OAUTH_STATE', 'Invalid or expired GitHub OAuth state');
+    if (oauthError) {
+      return sendOAuthError(
+        req,
+        res,
+        400,
+        'OAUTH_ACCESS_DENIED',
+        String(oauthErrorDescription || 'GitHub sign-in was cancelled or denied')
+      );
     }
 
-    const clientId = process.env.GITHUB_CLIENT_ID;
-    const clientSecret = process.env.GITHUB_CLIENT_SECRET;
+    if (!code || !state || !cookies.gh_oauth_state || cookies.gh_oauth_state !== String(state)) {
+      return sendOAuthError(req, res, 400, 'INVALID_OAUTH_STATE', 'Invalid or expired GitHub OAuth state');
+    }
+
+    const { clientId, clientSecret, hasEncKey } = getGithubOAuthConfig();
     if (!clientId || !clientSecret) {
-      return sendError(res, 501, 'OAUTH_NOT_CONFIGURED', 'GitHub OAuth credentials are missing');
+      return sendOAuthError(req, res, 501, 'OAUTH_NOT_CONFIGURED', 'GitHub OAuth credentials are missing');
+    }
+    if (!hasEncKey) {
+      return sendOAuthError(req, res, 500, 'SERVER_CONFIG_ERROR', 'TOKEN_ENC_KEY must be configured for GitHub OAuth');
     }
 
     const tokenRes = await fetch('https://github.com/login/oauth/access_token', {
@@ -206,7 +276,7 @@ router.get('/github/callback', async (req, res, next) => {
     });
     const tokenJson = await tokenRes.json();
     if (!tokenRes.ok || !tokenJson.access_token) {
-      return sendError(res, 401, 'OAUTH_FAILED', tokenJson.error_description || 'GitHub OAuth token exchange failed');
+      return sendOAuthError(req, res, 401, 'OAUTH_FAILED', tokenJson.error_description || 'GitHub OAuth token exchange failed');
     }
 
     const accessToken = tokenJson.access_token;
@@ -218,7 +288,7 @@ router.get('/github/callback', async (req, res, next) => {
 
     const profileRes = await fetch('https://api.github.com/user', { headers: ghHeaders });
     if (!profileRes.ok) {
-      return sendError(res, 502, 'GITHUB_API_ERROR', 'Failed to fetch GitHub user profile');
+      return sendOAuthError(req, res, 502, 'GITHUB_API_ERROR', 'Failed to fetch GitHub user profile');
     }
     const ghUser = await profileRes.json();
 
@@ -233,10 +303,6 @@ router.get('/github/callback', async (req, res, next) => {
     }
     if (!email) {
       email = `${String(ghUser.login).toLowerCase()}@users.noreply.github.com`;
-    }
-
-    if (!process.env.TOKEN_ENC_KEY) {
-      return sendError(res, 500, 'SERVER_CONFIG_ERROR', 'TOKEN_ENC_KEY must be configured for GitHub OAuth');
     }
 
     const encryptedGhToken = encryptToken(accessToken);
@@ -255,7 +321,7 @@ router.get('/github/callback', async (req, res, next) => {
       });
     } else {
       if (user.isActive === false) {
-        return sendError(res, 403, 'ACCOUNT_DISABLED', 'Your account has been deactivated');
+        return sendOAuthError(req, res, 403, 'ACCOUNT_DISABLED', 'Your account has been deactivated');
       }
       user.githubId = githubId;
       user.githubUsername = githubUsername;
@@ -268,9 +334,12 @@ router.get('/github/callback', async (req, res, next) => {
       return res.json({ success: true, data: { token, user: formatUserResponse(user) } });
     }
 
-    const clientUrl = (process.env.CLIENT_URL || 'http://localhost:5173').replace(/\/$/, '');
-    return res.redirect(`${clientUrl}/auth/callback#token=${encodeURIComponent(token)}`);
+    return res.redirect(`${getClientUrl()}/auth/callback#token=${encodeURIComponent(token)}`);
   } catch (err) {
+    if (wantsHtmlRedirect(req)) {
+      console.error(err);
+      return sendOAuthError(req, res, 500, 'OAUTH_FAILED', 'GitHub sign-in failed on the server');
+    }
     return next(err);
   }
 });

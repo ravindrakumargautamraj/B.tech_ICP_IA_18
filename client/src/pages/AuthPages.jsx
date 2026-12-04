@@ -1,9 +1,14 @@
 import { useEffect, useState } from 'react';
 import { Eye, EyeOff, LogIn, UserPlus } from 'lucide-react';
 import { useAuth } from '../context/AuthContext.jsx';
-import { getGitHubOAuthUrl, getPendingClaimUsername, setPendingClaimUsername } from '../services/api.js';
+import {
+  getGitHubOAuthStatus,
+  getGitHubOAuthUrl,
+  getPendingClaimUsername,
+  setPendingClaimUsername
+} from '../services/api.js';
 import { validateLoginForm, validateRegisterForm } from '../utils/validation.js';
-import { navigateTo } from '../utils/router.js';
+import { navigateTo, parseQueryParams } from '../utils/router.js';
 import { LoadingState, StatusBanner } from '../components/Feedback.jsx';
 
 function GitHubGlyph() {
@@ -39,6 +44,62 @@ function redirectAfterAuth(user) {
   navigateTo('/app', { replace: true });
 }
 
+function formatOAuthError(code, message) {
+  if (code === 'OAUTH_NOT_CONFIGURED' || code === 'SERVER_CONFIG_ERROR') {
+    return 'GitHub OAuth is not configured on the server yet. Add GITHUB_CLIENT_ID, GITHUB_CLIENT_SECRET, and TOKEN_ENC_KEY in the server environment, or sign in with email and password.';
+  }
+  if (code === 'OAUTH_ACCESS_DENIED') {
+    return message || 'GitHub sign-in was cancelled.';
+  }
+  return message || 'GitHub sign-in could not be completed. Please try again.';
+}
+
+function getInitialOAuthError() {
+  if (typeof window === 'undefined') return '';
+  const query = parseQueryParams(window.location.search);
+  const code = query.oauth_error || query.error;
+  const message = query.oauth_message || query.error_description;
+  if (!code && !message) return '';
+  return formatOAuthError(code, message);
+}
+
+function GitHubOAuthButton({ disabled = false, onError }) {
+  const [checking, setChecking] = useState(false);
+
+  async function handleGitHubLogin() {
+    onError('');
+    setChecking(true);
+    try {
+      const status = await getGitHubOAuthStatus();
+      if (!status?.enabled) {
+        onError(formatOAuthError('OAUTH_NOT_CONFIGURED'));
+        return;
+      }
+      window.location.assign(getGitHubOAuthUrl());
+    } catch (err) {
+      if (err?.status === 404) {
+        window.location.assign(getGitHubOAuthUrl());
+        return;
+      }
+      onError(err?.message || 'Unable to reach the authentication server.');
+    } finally {
+      setChecking(false);
+    }
+  }
+
+  return (
+    <button
+      type="button"
+      className="btn-secondary btn-full oauth-link"
+      onClick={handleGitHubLogin}
+      disabled={disabled || checking}
+    >
+      <GitHubGlyph />
+      <span>{checking ? 'Connecting to GitHub…' : 'Continue with GitHub'}</span>
+    </button>
+  );
+}
+
 export function OAuthCallbackPage() {
   const { isAuthenticated, user, loading } = useAuth();
 
@@ -47,7 +108,18 @@ export function OAuthCallbackPage() {
       if (isAuthenticated) {
         redirectAfterAuth(user);
       } else {
-        navigateTo('/login', { replace: true });
+        const query = typeof window !== 'undefined' ? parseQueryParams(window.location.search) : {};
+        const code = query.oauth_error || query.error;
+        const message = query.oauth_message || query.error_description;
+        if (code || message) {
+          const params = new URLSearchParams({
+            ...(code ? { oauth_error: code } : {}),
+            ...(message ? { oauth_message: message } : {})
+          });
+          navigateTo(`/login?${params.toString()}`, { replace: true });
+        } else {
+          navigateTo('/login', { replace: true });
+        }
       }
     }
   }, [loading, isAuthenticated, user]);
@@ -61,8 +133,17 @@ export function LoginPage() {
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [fieldErrors, setFieldErrors] = useState({});
-  const [serverError, setServerError] = useState('');
+  const [serverError, setServerError] = useState(() => getInitialOAuthError());
   const [submitting, setSubmitting] = useState(false);
+
+  useEffect(() => {
+    if (typeof window !== 'undefined' && window.location.search) {
+      const query = parseQueryParams(window.location.search);
+      if (query.oauth_error || query.error || query.oauth_message || query.error_description) {
+        window.history.replaceState({}, '', '/login');
+      }
+    }
+  }, []);
 
   if (isAuthenticated) {
     return (
@@ -159,9 +240,7 @@ export function LoginPage() {
           <span>{submitting ? 'Signing in…' : 'Sign in'}</span>
         </button>
 
-        <a href={getGitHubOAuthUrl()} className="btn-secondary btn-full oauth-link">
-          <GitHubGlyph /> Continue with GitHub
-        </a>
+        <GitHubOAuthButton disabled={submitting} onError={setServerError} />
 
         <p className="auth-switch">
           New here?{' '}
@@ -313,9 +392,7 @@ export function SignupPage() {
           <span>{submitting ? 'Creating account…' : 'Create Account'}</span>
         </button>
 
-        <a href={getGitHubOAuthUrl()} className="btn-secondary btn-full oauth-link">
-          <GitHubGlyph /> Continue with GitHub
-        </a>
+        <GitHubOAuthButton disabled={submitting} onError={setServerError} />
 
         <p className="auth-switch">
           Already have an account?{' '}

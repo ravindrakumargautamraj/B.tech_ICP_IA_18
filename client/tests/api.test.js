@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
   ApiError,
   createVisitorPreview,
+  getGitHubOAuthStatus,
   getPublicPortfolio,
   getResumePdfUrl,
   startGeneration,
@@ -74,4 +75,20 @@ test('startGeneration and syncMyPortfolio map PS01 endpoints and structured ApiE
 
 test('getResumePdfUrl formats /public/portfolios/:slug/resume.pdf path', () => {
   assert.match(getResumePdfUrl('aman-codes'), /\/public\/portfolios\/aman-codes\/resume\.pdf$/);
+});
+
+test('getGitHubOAuthStatus calls GET /auth/github/status without auth', async () => {
+  let seen = null;
+  const mockFetch = async (url, init) => {
+    seen = { url, init };
+    return makeResponse(200, {
+      success: true,
+      data: { provider: 'github', enabled: false }
+    });
+  };
+
+  const status = await getGitHubOAuthStatus({ fetchImpl: mockFetch });
+  assert.match(seen.url, /\/auth\/github\/status$/);
+  assert.equal(seen.init.headers.Authorization, undefined);
+  assert.equal(status.enabled, false);
 });
