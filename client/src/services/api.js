@@ -150,6 +150,11 @@ export function getGitHubOAuthUrl() {
   return `${getApiBase()}/auth/github`;
 }
 
+export async function getGitHubOAuthStatus(options = {}) {
+  const body = await apiRequest('/auth/github/status', { ...options, skipAuth: true });
+  return body.data;
+}
+
 export async function startGeneration(username, options = {}) {
   const body = await apiRequest('/generations', {
     ...options,

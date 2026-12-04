@@ -360,4 +360,49 @@ describe('Member 4 — Auth, Ownership 403, Slug 409, Public 404, Admin RBAC', (
       assert.ok(match.at && match.at.$gte instanceof Date);
     }
   });
+
+  it('reports GitHub OAuth status and redirects browser errors instead of dumping raw JSON', async () => {
+    const prevId = process.env.GITHUB_CLIENT_ID;
+    const prevSecret = process.env.GITHUB_CLIENT_SECRET;
+    const prevEnc = process.env.TOKEN_ENC_KEY;
+    const prevClient = process.env.CLIENT_URL;
+
+    delete process.env.GITHUB_CLIENT_ID;
+    delete process.env.GITHUB_CLIENT_SECRET;
+    delete process.env.TOKEN_ENC_KEY;
+    process.env.CLIENT_URL = 'http://localhost:5173';
+
+    try {
+      const statusDisabled = await requestApp('GET', '/api/v1/auth/github/status');
+      assert.equal(statusDisabled.status, 200);
+      assert.equal(statusDisabled.json.data.enabled, false);
+
+      const apiErr = await requestApp('GET', '/api/v1/auth/github');
+      assert.equal(apiErr.status, 501);
+      assert.equal(apiErr.json.error.code, 'OAUTH_NOT_CONFIGURED');
+
+      const browserErr = await requestApp('GET', '/api/v1/auth/github', {
+        headers: { accept: 'text/html,application/xhtml+xml' }
+      });
+      assert.equal(browserErr.status, 302);
+      assert.match(browserErr.headers.location, /^http:\/\/localhost:5173\/login\?oauth_error=OAUTH_NOT_CONFIGURED/);
+
+      process.env.GITHUB_CLIENT_ID = 'gh_client_id';
+      process.env.GITHUB_CLIENT_SECRET = 'gh_client_secret';
+      process.env.TOKEN_ENC_KEY = TEST_ENC_KEY;
+
+      const statusEnabled = await requestApp('GET', '/api/v1/auth/github/status');
+      assert.equal(statusEnabled.status, 200);
+      assert.equal(statusEnabled.json.data.enabled, true);
+    } finally {
+      if (prevId === undefined) delete process.env.GITHUB_CLIENT_ID;
+      else process.env.GITHUB_CLIENT_ID = prevId;
+      if (prevSecret === undefined) delete process.env.GITHUB_CLIENT_SECRET;
+      else process.env.GITHUB_CLIENT_SECRET = prevSecret;
+      if (prevEnc === undefined) delete process.env.TOKEN_ENC_KEY;
+      else process.env.TOKEN_ENC_KEY = prevEnc;
+      if (prevClient === undefined) delete process.env.CLIENT_URL;
+      else process.env.CLIENT_URL = prevClient;
+    }
+  });
 });
