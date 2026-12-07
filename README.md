@@ -11,7 +11,7 @@
 ## Live Links
 - Frontend: https://b-tech-icp-ia-18.vercel.app/
 - Backend : https://b-tech-icp-ia-18.onrender.com
-- Demo video: `<Google Drive / YouTube unlisted link>`
+- Demo video: https://youtu.be/et-gm0WMqOs
 
 ## Tech Stack
 - **Frontend:** React, Vite, Lucide React, custom CSS design system & zero-dependency SVG charts
